@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import {
   DndContext,
@@ -23,7 +23,7 @@ import {
   useQuote,
   usePriceStream,
 } from "@/lib/hooks";
-import { useBias } from "@/store/useBias";
+import { resolveSymbol } from "@/lib/markets/symbol";
 import { useWidgetOrder, reconcileOrder, DEFAULT_ORDER } from "@/store/useWidgetOrder";
 import { UI } from "@/lib/i18n/he";
 import { Reveal } from "@/components/ui/Reveal";
@@ -40,7 +40,6 @@ import { AssetProfileCard } from "@/components/widgets/AssetProfile";
 import { NewsFeed } from "@/components/widgets/NewsFeed";
 import { EconomicCalendar } from "@/components/widgets/EconomicCalendar";
 import { KeyStats } from "@/components/widgets/KeyStats";
-import { Skeleton } from "@/components/ui/Skeleton";
 
 export function DashboardClient({ symbol }: { symbol: string }) {
   const quoteQ = useQuote(symbol);
@@ -50,7 +49,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
   const fundQ = useFundamentals(symbol);
   const profileQ = useProfile(symbol);
   const calQ = useCalendar();
-  const isEquity = quoteQ.data?.assetClass === "equity";
+  const isEquity = quoteQ.data?.assetClass === "equity" && !symbol.endsWith("=F");
   const peersQ = usePeers(symbol, isEquity);
 
   // Live price ticks via SSE → patches the quote cache in place.
@@ -58,14 +57,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
   const quote = quoteQ.data;
   const spark = candlesQ.data?.candles.map((c) => c.c) ?? [];
-  const bias = overviewQ.data?.trendBias.bias ?? 0;
-
-  // Tint the global living background to this symbol's bias; reset on leave.
-  const setBias = useBias((s) => s.setBias);
-  useEffect(() => {
-    setBias(bias);
-    return () => setBias(0);
-  }, [bias, setBias]);
+  const chart = quote ?? resolveSymbol(symbol);
 
   // Reorderable right-rail widgets (persisted). Default order pre-mount to avoid
   // hydration mismatch, then switch to the user's saved order.
@@ -120,15 +112,12 @@ export function DashboardClient({ symbol }: { symbol: string }) {
       {!quote && quoteQ.isError ? <section className="panel py-12 text-center">
         <p className="text-sm text-[var(--fg-muted)]">אפשר לנסות לטעון שוב, או לבחור טיקר אחר בחיפוש למעלה.</p>
         <button className="control control-primary mt-4" disabled={quoteQ.isFetching} onClick={() => quoteQ.refetch()}>{quoteQ.isFetching ? "טוען…" : "נסה שוב"}</button>
-      </section> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
+      </section> : null}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
         {/* Left — chart, AI, news */}
         <div className="flex min-w-0 flex-col gap-5">
           <section id="chart" aria-label="גרף מחיר" className="dashboard-section min-w-0">
-            {quote ? (
-              <ChartPanel symbol={quote.symbol} display={quote.display} assetClass={quote.assetClass} />
-            ) : (
-              <Skeleton className="h-[440px] w-full rounded-2xl sm:h-[620px]" />
-            )}
+            <ChartPanel symbol={chart.symbol} display={chart.display} assetClass={chart.assetClass} />
           </section>
           <section id="profile" aria-label="אודות הנכס" className="dashboard-section">
             <AssetProfileCard data={profileQ.data} display={quote?.display ?? symbol} loading={profileQ.isLoading} />
@@ -166,7 +155,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
             </aside>
           </SortableContext>
         </DndContext>
-      </div>}
+      </div>
 
       <p className="mt-8 text-center text-xs" style={{ color: "var(--fg-dim)" }}>
         {UI.dataFooter}

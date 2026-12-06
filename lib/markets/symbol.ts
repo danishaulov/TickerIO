@@ -14,7 +14,7 @@ const CRYPTO = new Set([
 ]);
 
 const FOREX = new Set([
-  "EUR", "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD", "CNY", "HKD",
+  "EUR", "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD", "CNY", "HKD", "ILS",
 ]);
 
 const INDICES: Record<string, string> = {

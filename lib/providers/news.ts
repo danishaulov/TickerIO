@@ -11,6 +11,7 @@ import type { NewsItem } from "@/lib/types";
 function decode(s: string): string {
   return s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;(?=#(?:x[\da-f]+|\d+);)/gi, "&")
     // Numeric/hex entities (e.g. &#x2019; curly quote, &#8217;) — common in
     // MarketWatch/CNBC titles.
     .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -43,15 +44,16 @@ function hashId(s: string): string {
 }
 
 /** Parse a standard RSS 2.0 feed into NewsItems. */
-function parseRss(xml: string, source: string, idPrefix: string, limit: number): NewsItem[] {
+export function parseRss(xml: string, source: string, idPrefix: string, limit: number): NewsItem[] {
   const items: NewsItem[] = [];
-  const blocks = xml.split(/<item>/i).slice(1);
+  const blocks = xml.split(/<item(?:\s[^>]*)?>/i).slice(1);
   for (let i = 0; i < blocks.length && items.length < limit; i++) {
     const block = blocks[i];
     const headline = tag(block, "title");
     const link = tag(block, "link");
-    const pub = tag(block, "pubDate");
-    if (!headline) continue;
+    const published = Date.parse(tag(block, "pubDate") || tag(block, "dc:date"));
+    if (!headline || !Number.isFinite(published) || !URL.canParse(link)) continue;
+    if (!["http:", "https:"].includes(new URL(link).protocol)) continue;
     const srcTag = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
     const description = tag(block, "description");
     items.push({
@@ -60,7 +62,7 @@ function parseRss(xml: string, source: string, idPrefix: string, limit: number):
       url: link,
       description: description || undefined,
       source: srcTag ? decode(srcTag[1]) : source,
-      publishedAt: pub ? new Date(pub).toISOString() : new Date().toISOString(),
+      publishedAt: new Date(published).toISOString(),
       kind: "news",
     });
   }
@@ -115,11 +117,12 @@ async function googleNewsSite(
   label: string,
   idPrefix: string,
   limit = 8,
+  hebrew = false,
 ): Promise<NewsItem[]> {
   const url =
     "https://news.google.com/rss/search?q=" +
     encodeURIComponent(`site:${domain} when:5d`) +
-    "&hl=en-US&gl=US&ceid=US:en";
+    (hebrew ? "&hl=he&gl=IL&ceid=IL:he" : "&hl=en-US&gl=US&ceid=US:en");
   const res = await fetchWith(url, { headers: RSS_ACCEPT });
   const xml = await res.text();
   // Google News appends " - <Publisher>" to titles; strip it for our label.
@@ -170,4 +173,21 @@ export async function getCointelegraphNews(): Promise<NewsItem[]> {
 /** Decrypt (crypto) — direct RSS. */
 export async function getDecryptNews(): Promise<NewsItem[]> {
   return directRss("https://decrypt.co/feed", "Decrypt", "decrypt", 6);
+}
+
+/** Decode feeds using their declared encoding, including legacy Hebrew RSS. */
+export async function getPublisherNews(url: string, source: string, prefix: string): Promise<NewsItem[]> {
+  const res = await fetchWith(url, { headers: RSS_ACCEPT });
+  const bytes = await res.arrayBuffer();
+  const prolog = new TextDecoder().decode(bytes.slice(0, 240));
+  const encoding = prolog.match(/<\?xml[^>]*encoding=["']([^"']+)/i)?.[1]
+    ?? res.headers.get("content-type")?.match(/charset=([^;"\s]+)/i)?.[1]
+    ?? "utf-8";
+  return parseRss(new TextDecoder(encoding).decode(bytes), source, prefix, 12);
+}
+
+/** The legacy publisher feed can be unavailable. Search within the same publisher and section. */
+export async function getCalcalistNews(commodities = false): Promise<NewsItem[]> {
+  const query = commodities ? "calcalist.co.il (נפט OR זהב OR סחורות OR נחושת)" : "calcalist.co.il/market";
+  return googleNewsSite(query, "כלכליסט", commodities ? "calcalist-commodities" : "calcalist", 12, true);
 }

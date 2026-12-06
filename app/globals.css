@@ -8,10 +8,10 @@
 
 :root {
   /* Surfaces — deep obsidian */
-  --bg: #04060c;
-  --bg-elev: #080b14;
-  --panel: #0b101b;
-  --panel-2: #111827;
+  --bg: #0a0e16;
+  --bg-elev: #0f1622;
+  --panel: #101722;
+  --panel-2: #182230;
   --border: #1b2333;
   --border-strong: #2b3852;
 
@@ -21,10 +21,10 @@
   --fg-dim: #8793ab;
 
   /* Brand / accent */
-  --accent: #5b9bff;
-  --accent-2: #9a6bff;
-  --accent-3: #2ee6c4;
-  --accent-glow: rgba(91, 155, 255, 0.4);
+  --accent: #ff775f;
+  --accent-2: #ffab73;
+  --accent-3: #80b8cf;
+  --accent-glow: rgba(255, 87, 64, 0.16);
 
   /* Market semantics */
   --up: #1fd396;
@@ -39,14 +39,14 @@
   --bias-b: 255;
 
   /* Chrome / theme-aware surfaces */
-  --header-bg: rgba(4, 6, 12, 0.94);
+  --header-bg: rgba(10, 14, 22, 0.96);
   --tape-bg: rgba(6, 9, 16, 0.92);
   --veil: rgba(20, 28, 48, 0.5);
   --bar-track: rgba(255, 255, 255, 0.04);
   --shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.85);
   --scheme: dark;
 
-  --radius: 18px;
+  --radius: 12px;
   --radius-sm: 11px;
 }
 
@@ -63,8 +63,8 @@
   --fg-muted: #4d5d78;
   --fg-dim: #64748f;
 
-  --accent: #2f6bff;
-  --accent-2: #7b4dff;
+  --accent: #ac3525;
+  --accent-2: #945124;
   --accent-3: #07b39a;
   --accent-glow: rgba(47, 107, 255, 0.25);
 
@@ -207,45 +207,12 @@ body {
 @layer components {
 .panel {
   position: relative;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 42%),
-    var(--panel);
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-    var(--shadow);
 }
-/* Gradient hairline along the top edge */
-.panel::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(91, 155, 255, 0.45),
-    rgba(154, 107, 255, 0.35),
-    transparent
-  );
-  opacity: 0.7;
-  pointer-events: none;
-}
-.panel-hover {
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-}
-.panel-hover:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-3px);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 30px 60px -28px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(91, 155, 255, 0.08),
-    0 0 40px -10px rgba(91, 155, 255, 0.15);
-}
-
+.panel-hover { transition: border-color .18s ease; }
+.panel-hover:hover { border-color: var(--accent); }
 /* ---------- Living background layers ---------- */
 }
 
@@ -345,3 +312,43 @@ body {
     animation: none !important;
   }
 }
+
+/* Editorial pages */
+.edition-wrap { width: min(100% - 2rem, 74rem); margin-inline: auto; padding-block: clamp(1.5rem, 4vw, 3.75rem); }
+.edition-title { font-size: clamp(2.6rem, 6vw, 5.3rem); font-weight: 800; letter-spacing: -.065em; line-height: 1.13; margin-bottom: 1.7rem; }
+.edition-layout { display: grid; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.edition-layout > * { min-width: 0; }
+@media(min-width: 850px) { .edition-layout { grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr); } }
+.desk-switch { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; border-block: 1px solid var(--border-strong); }
+.desk-switch button { padding: .85rem .15rem; border-bottom: 3px solid transparent; font-size: .98rem; color: var(--fg-muted); cursor: pointer; }
+.desk-switch button[aria-pressed="true"] { font-weight: 700; border-color: var(--accent); color: var(--fg); }
+.edition-state { padding-block: 2.8rem; color: var(--fg-muted); }
+.news-story { padding-block: 1.5rem; border-bottom: 1px solid var(--border); }
+.byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; color: var(--fg-muted); font-size: .875rem; }
+.byline strong { color: var(--accent); font-weight: 650; }
+.news-story h2, .lesson h2 { margin-block: .6rem; font-size: clamp(1.32rem, 2vw, 1.65rem); line-height: 1.34; font-weight: 700; letter-spacing: -.028em; overflow-wrap: anywhere; text-align: start; }
+.lead-story { padding-block: 2rem 1.65rem; }
+.lead-story h2 { font-size: clamp(1.95rem, 3.5vw, 3.4rem); font-weight: 780; line-height: 1.16; margin-block: .8rem; }
+.news-story h2 a:hover, .edition-rail a:hover { color: var(--accent); }
+.lead-deck, .lesson p { line-height: 1.75; color: var(--fg-muted); max-width: 72ch; }
+.story-actions { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin-top: .65rem; font-size: .92rem; }
+.story-actions a, .story-actions button { padding-block: .4rem; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: .3em; cursor: pointer; }
+.story-actions :is(a,button):hover { text-decoration-color: var(--accent); }
+.edition-rail section { border-top: 3px solid var(--accent); background: var(--panel); padding: 1.2rem 1.3rem .6rem; margin-bottom: 1.5rem; }
+.edition-rail section + section { border-top-color: var(--border-strong); }
+.edition-rail h2 { font-size: 1.4rem; font-weight: 750; margin-bottom: .65rem; }
+.edition-rail li + li { border-top: 1px solid var(--border); }
+.edition-rail a { display: block; padding-block: .8rem; }
+.lesson { border-top: 1px solid var(--border-strong); padding-block: 1.8rem 2.25rem; }
+.lesson-example { margin-block: 1rem; border-inline-start: 3px solid var(--accent); background: var(--panel); padding: 1rem 1.2rem; }
+.lesson-example h3 { font-weight: 650; margin-bottom: .25rem; }
+/* Keep the same iframe mounted in all chart sizes. */
+.chart-panel { position: relative; inset: auto; display: flex; flex-direction: column; width: 100%; height: clamp(480px, 66vh, 720px); max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius); }
+.chart-panel:modal, .chart-shell:fullscreen .chart-panel { height: 100dvh; width: 100%; border-radius: 0; }
+.chart-panel:modal { position: fixed; inset: 0; }
+.chart-panel::backdrop { background: var(--bg); }
+.chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .6rem .8rem; border-bottom: 1px solid var(--border); }
+.chart-toolbar label, .chart-toolbar button { display: inline-flex; align-items: center; gap: .35rem; font-size: .875rem; }
+.chart-toolbar button { margin-inline-start: auto; min-height: 42px; }
+.chart-toolbar select { max-width: 49vw; padding: .5rem .35rem; color: var(--fg); background: var(--panel-2); border-radius: .35rem; }
+.chart-note { padding: .4rem .8rem; color: var(--fg-muted); font-size: .8rem; }

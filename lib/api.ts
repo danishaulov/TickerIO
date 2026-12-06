@@ -65,6 +65,7 @@ export const fetchNews = (symbol: string) =>
   );
 
 export interface ArticleSummaryResponse {
+  basis?: "article" | "excerpt";
   summary: string;
   generatedBy: string;
 }
@@ -158,7 +159,7 @@ export interface FundamentalsResponse {
   trends: FundTrends | null;
   fairValue: FundFairValue | null;
   earnings: FundEarnings | null;
-  news: { lean: "Bullish" | "Bearish" | "Neutral"; label: string; text: string };
+  news: { lean: "Bullish" | "Bearish" | "Neutral"; label: string; text: string; sources?: Pick<NewsItem, "id" | "headline" | "source" | "url" | "publishedAt">[] };
   generatedBy: string;
   asOf: string;
 }

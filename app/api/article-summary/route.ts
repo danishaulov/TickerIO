@@ -29,13 +29,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object" || [body.symbol, body.headline, body.description, body.url].some(v => v !== undefined && typeof v !== "string")) {
+    return NextResponse.json({ error: "invalid fields" }, { status: 400 });
+  }
   const { symbol = "", headline = "", description = "", url = "" } = body;
-  if (!headline && !url) {
+  if (symbol.length > 80 || headline.length > 2000 || description.length > 20000 || url.length > 4096 || (!headline && !url)) {
     return NextResponse.json({ error: "headline or url required" }, { status: 400 });
   }
 
   try {
-    const key = `article-summary:${hash(url || headline)}`;
+    const key = `article-summary:${hash(JSON.stringify([symbol, url, headline, description]))}`;
     const hit = cacheGet<ArticleSummary>(key);
     if (hit) return NextResponse.json(hit);
 
