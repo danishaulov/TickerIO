@@ -11,6 +11,7 @@ import type { NewsItem } from "@/lib/types";
 function decode(s: string): string {
   return s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;(?=#(?:x[\da-f]+|\d+);)/gi, "&")
     // Numeric/hex entities (e.g. &#x2019; curly quote, &#8217;) — common in
     // MarketWatch/CNBC titles.
     .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -116,11 +117,12 @@ async function googleNewsSite(
   label: string,
   idPrefix: string,
   limit = 8,
+  hebrew = false,
 ): Promise<NewsItem[]> {
   const url =
     "https://news.google.com/rss/search?q=" +
     encodeURIComponent(`site:${domain} when:5d`) +
-    "&hl=en-US&gl=US&ceid=US:en";
+    (hebrew ? "&hl=he&gl=IL&ceid=IL:he" : "&hl=en-US&gl=US&ceid=US:en");
   const res = await fetchWith(url, { headers: RSS_ACCEPT });
   const xml = await res.text();
   // Google News appends " - <Publisher>" to titles; strip it for our label.
@@ -182,4 +184,10 @@ export async function getPublisherNews(url: string, source: string, prefix: stri
     ?? res.headers.get("content-type")?.match(/charset=([^;"\s]+)/i)?.[1]
     ?? "utf-8";
   return parseRss(new TextDecoder(encoding).decode(bytes), source, prefix, 12);
+}
+
+/** The legacy publisher feed can be unavailable. Search within the same publisher and section. */
+export async function getCalcalistNews(commodities = false): Promise<NewsItem[]> {
+  const query = commodities ? "calcalist.co.il (נפט OR זהב OR סחורות OR נחושת)" : "calcalist.co.il/market";
+  return googleNewsSite(query, "כלכליסט", commodities ? "calcalist-commodities" : "calcalist", 12, true);
 }

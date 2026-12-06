@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cached } from "@/lib/cache";
 import { isDesk, type Desk } from "@/lib/news-desks";
-import { getCNBCNews, getMarketWatchNews, getCoinDeskNews, getDecryptNews, getPublisherNews } from "@/lib/providers/news";
+import { getCalcalistNews, getCNBCNews, getMarketWatchNews, getCoinDeskNews, getDecryptNews, getPublisherNews } from "@/lib/providers/news";
 import type { NewsItem } from "@/lib/types";
 
 const feeds: Record<Desk, Record<string, () => Promise<NewsItem[]>>> = {
   israel: {
     globes: () => getPublisherNews("https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=585", "גלובס", "globes"),
-    calcalist: () => getPublisherNews("https://www.calcalist.co.il/GeneralRSS/0,16335,L-2,00.xml", "כלכליסט", "calcalist"),
+    calcalist: () => getCalcalistNews(),
   },
   world: {
     globesWorld: () => getPublisherNews("https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=1225", "גלובס", "globes-world"),
@@ -16,7 +16,7 @@ const feeds: Record<Desk, Record<string, () => Promise<NewsItem[]>>> = {
   },
   crypto: { coindesk: getCoinDeskNews, decrypt: getDecryptNews },
   commodities: {
-    calcalistFx: () => getPublisherNews("https://www.calcalist.co.il/GeneralRSS/0,16335,L-3769,00.xml", "כלכליסט · מט״ח וסחורות", "calcalist-fx"),
+    calcalistFx: () => getCalcalistNews(true),
     eia: () => getPublisherNews("https://www.eia.gov/rss/todayinenergy.xml", "מינהל מידע האנרגיה של ארה״ב", "eia"),
   },
 };

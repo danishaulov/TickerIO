@@ -4,7 +4,7 @@ import { parseRss } from "@/lib/providers/news";
 import { GET } from "@/app/api/headlines/route";
 import { resolveSymbol } from "@/lib/markets/symbol";
 
-const entry = (date: string, url: string) => `<item><title><![CDATA[כותרת &amp; עדכון]]></title><link>${url}</link><pubDate>${date}</pubDate></item>`;
+const entry = (date: string, url: string) => `<item><title><![CDATA[כותרת &amp; עדכון &amp;#8226;]]></title><link>${url}</link><pubDate>${date}</pubDate></item>`;
 const date = "Tue, 08 Dec 2026 10:00:00 GMT";
 afterEach(() => vi.unstubAllGlobals());
 
@@ -12,7 +12,7 @@ describe("newsroom", () => {
   it("keeps the publisher date and removes entries without a valid date or article link", () => {
     const xml = entry("invalid", "https://example.com/bad") + entry(date, "about:blank") + entry(date, "https://example.com/story");
     expect(parseRss(xml, "גלובס", "globes", 8)).toMatchObject([{
-      headline: "כותרת & עדכון", publishedAt: "2026-12-08T10:00:00.000Z", source: "גלובס", url: "https://example.com/story",
+      headline: "כותרת & עדכון •", publishedAt: "2026-12-08T10:00:00.000Z", source: "גלובס", url: "https://example.com/story",
     }]);
   });
   it("rejects unknown desks before contacting providers", async () => {
