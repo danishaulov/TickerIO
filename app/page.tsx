@@ -1,44 +1,32 @@
-import { MarketOverview } from "@/components/MarketOverview";
+import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Hero } from "@/components/landing/Hero";
-import { QuickAccess } from "@/components/landing/QuickAccess";
+import { MarketOverview } from "@/components/MarketOverview";
 import { MoversStrip } from "@/components/landing/MoversStrip";
-import { FeatureGrid } from "@/components/landing/FeatureGrid";
+import { NewsDesk } from "@/components/landing/NewsDesk";
+import { lessons } from "@/lib/lessons";
 
 export default function Home() {
-  return (
-    <main className="flex min-h-screen flex-col">
-      <SiteHeader showSearch={false} />
-
-      <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-4 sm:px-6">
-        {/* Hero */}
-        <Hero />
-
-        {/* Jump straight into the app */}
-        <div className="mt-10 w-full">
-          <QuickAccess />
-        </div>
-
-        {/* Live market overview */}
-        <div className="mt-12 w-full">
-          <MarketOverview />
-        </div>
-
-        {/* What's moving right now — biggest gainers/losers, one click to the boards */}
-        <div className="mt-12 w-full">
-          <MoversStrip />
-        </div>
-
-        {/* Features */}
-        <div className="mt-24 w-full">
-          <FeatureGrid />
-        </div>
+  return <>
+    <SiteHeader />
+    <main id="main-content" className="edition-wrap">
+      <h1 className="edition-title">חדשות השווקים</h1>
+      <div className="edition-layout">
+        <NewsDesk />
+        <aside className="edition-rail">
+          <section><h2>להבין את המסחר</h2>
+            <ul>{lessons.map(lesson => <li key={lesson.id}><Link href={`/learn#${lesson.id}`}>{lesson.title}</Link></li>)}</ul>
+          </section>
+          <section><h2>כלים לסוחר</h2><ul>
+            <li><Link href="/markets">המניות והסחורות שזזו היום</Link></li>
+            <li><Link href="/compare">השוואת תשואה בין נכסים</Link></li>
+            <li><Link href="/screen">סינון מניות לפי נתונים כספיים</Link></li>
+            <li><Link href="/watchlist">רשימת המעקב שלי</Link></li>
+          </ul></section>
+        </aside>
       </div>
-
-      <footer className="border-t border-[var(--border)] py-6 text-center text-xs text-[var(--fg-dim)]">
-        נתונים: Yahoo Finance · CoinDesk · FXStreet · Alternative.me · Forex Factory · TradingView.
-        לצורכי ניתוח בלבד, אינו ייעוץ השקעות.
-      </footer>
+      <div className="mt-12"><MarketOverview /></div>
+      <div className="my-10"><MoversStrip /></div>
     </main>
-  );
+    <footer className="border-t px-4 py-6 text-center text-sm text-[var(--fg-muted)]">מחירי השוק עשויים להתפרסם בהשהיה. המידע מיועד ללימוד ולמחקר.</footer>
+  </>;
 }

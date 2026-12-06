@@ -22,7 +22,7 @@ function sourceTint(source: string): string {
 }
 
 /** The lazily-loaded "context behind this story" panel. */
-function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
+export function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
   const { data, isLoading, isError } = useArticleSummary(symbol, item, true);
   return (
     <div
@@ -32,10 +32,10 @@ function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
       <div className="mb-1.5 flex items-center gap-1.5">
         <Sparkles size={12} style={{ color: "var(--accent)" }} />
         <span
-          className="text-[10px] font-semibold tracking-wider"
+          className="text-xs font-semibold tracking-wider"
           style={{ color: "var(--fg-muted)" }}
         >
-          {UI.contextBehind}
+          {data?.generatedBy === "תקציר מקור" ? "קטע בשפת המקור" : "הסבר הידיעה"}
         </span>
       </div>
       {isLoading ? (
@@ -45,14 +45,15 @@ function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
           <Skeleton className="h-3.5 w-3/4" />
         </div>
       ) : isError || !data || data.generatedBy === "unavailable" ? (
-        <p className="text-[13px]" style={{ color: "var(--fg-dim)" }}>
+        <p className="text-sm" style={{ color: "var(--fg-dim)" }}>
           {data?.summary ?? UI.couldntSummarize}
         </p>
       ) : (
         <>
-          <p className="text-[13px] leading-relaxed text-[var(--fg)]">{data.summary}</p>
-          <p className="mt-2 text-[10px]" style={{ color: "var(--fg-dim)" }}>
-            {UI.notAdviceShort} · {data.generatedBy}
+          {data.generatedBy === "תקציר מקור" && !/[א-ת]/.test(data.summary) && <p className="mb-2 text-sm text-[var(--fg-muted)]">ההסבר בעברית אינו זמין כרגע. זהו קטע מהפרסום המקורי.</p>}
+          <p dir="auto" className="text-sm leading-relaxed text-[var(--fg)]">{data.summary}</p>
+          <p className="mt-2 text-xs" style={{ color: "var(--fg-dim)" }}>
+            {data.generatedBy === "תקציר מקור" ? "מתוך המקור" : "סיכום AI"} · {item.source} · {data.basis === "article" ? "על בסיס טקסט הכתבה" : "על בסיס תקציר המפרסם"}
           </p>
         </>
       )}
@@ -74,7 +75,7 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
             href={item.url || "#"}
             target="_blank"
             rel="noopener noreferrer"
-            className="block text-sm leading-snug text-[var(--fg)] group-hover:text-white"
+            className="block text-sm leading-snug text-[var(--fg)] group-hover:text-[var(--accent)]"
           >
             {item.headline}
           </a>
@@ -115,9 +116,9 @@ function EventRow({ item }: { item: NewsItem }) {
       >
         <CalendarClock size={15} className="mt-0.5 shrink-0" style={{ color: impactColor(item.impact) }} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-snug text-[var(--fg)] group-hover:text-white">
+          <p className="text-sm leading-snug text-[var(--fg)] group-hover:text-[var(--accent)]">
             <span
-              className="me-1.5 rounded px-1 py-0.5 text-[10px] font-semibold"
+              className="me-1.5 rounded px-1 py-0.5 text-xs font-semibold"
               style={{ color: impactColor(item.impact), background: "var(--panel-2)" }}
             >
               {UI.event}

@@ -10,9 +10,10 @@ import { TickerTape } from "./TickerTape";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
-  { href: "/", label: "בית" },
+  { href: "/", label: "חדשות" },
+  { href: "/learn", label: "מדריך מסחר" },
   { href: "/markets", label: "מובילים" },
-  { href: "/screen", label: "סקרינר" },
+  { href: "/screen", label: "סינון מניות" },
   { href: "/watchlist", label: "רשימת מעקב" },
   { href: "/compare", label: "השוואה" },
   { href: "/alerts", label: "התראות" },

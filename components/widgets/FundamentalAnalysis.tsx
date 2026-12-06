@@ -296,6 +296,14 @@ function NewsImpact({ news }: { news: FundamentalsResponse["news"] }) {
         </span>
       </div>
       <p className="text-sm leading-relaxed text-[var(--fg)]">{news.text}</p>
+      {!!news.sources?.length && <details className="mt-3 text-sm">
+        <summary className="cursor-pointer">הידיעות ששימשו לניתוח ({news.sources.length})</summary>
+        <ul className="mt-2 space-y-2">{news.sources.map(item => <li key={item.id}>
+          <a className="underline underline-offset-4" href={item.url} target="_blank" rel="noopener noreferrer">
+            {item.source} · <bdi>{item.headline}</bdi>
+          </a>
+        </li>)}</ul>
+      </details>}
     </div>
   );
 }

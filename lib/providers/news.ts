@@ -43,15 +43,16 @@ function hashId(s: string): string {
 }
 
 /** Parse a standard RSS 2.0 feed into NewsItems. */
-function parseRss(xml: string, source: string, idPrefix: string, limit: number): NewsItem[] {
+export function parseRss(xml: string, source: string, idPrefix: string, limit: number): NewsItem[] {
   const items: NewsItem[] = [];
-  const blocks = xml.split(/<item>/i).slice(1);
+  const blocks = xml.split(/<item(?:\s[^>]*)?>/i).slice(1);
   for (let i = 0; i < blocks.length && items.length < limit; i++) {
     const block = blocks[i];
     const headline = tag(block, "title");
     const link = tag(block, "link");
-    const pub = tag(block, "pubDate");
-    if (!headline) continue;
+    const published = Date.parse(tag(block, "pubDate") || tag(block, "dc:date"));
+    if (!headline || !Number.isFinite(published) || !URL.canParse(link)) continue;
+    if (!["http:", "https:"].includes(new URL(link).protocol)) continue;
     const srcTag = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
     const description = tag(block, "description");
     items.push({
@@ -60,7 +61,7 @@ function parseRss(xml: string, source: string, idPrefix: string, limit: number):
       url: link,
       description: description || undefined,
       source: srcTag ? decode(srcTag[1]) : source,
-      publishedAt: pub ? new Date(pub).toISOString() : new Date().toISOString(),
+      publishedAt: new Date(published).toISOString(),
       kind: "news",
     });
   }
@@ -170,4 +171,15 @@ export async function getCointelegraphNews(): Promise<NewsItem[]> {
 /** Decrypt (crypto) — direct RSS. */
 export async function getDecryptNews(): Promise<NewsItem[]> {
   return directRss("https://decrypt.co/feed", "Decrypt", "decrypt", 6);
+}
+
+/** Decode feeds using their declared encoding, including legacy Hebrew RSS. */
+export async function getPublisherNews(url: string, source: string, prefix: string): Promise<NewsItem[]> {
+  const res = await fetchWith(url, { headers: RSS_ACCEPT });
+  const bytes = await res.arrayBuffer();
+  const prolog = new TextDecoder().decode(bytes.slice(0, 240));
+  const encoding = prolog.match(/<\?xml[^>]*encoding=["']([^"']+)/i)?.[1]
+    ?? res.headers.get("content-type")?.match(/charset=([^;"\s]+)/i)?.[1]
+    ?? "utf-8";
+  return parseRss(new TextDecoder(encoding).decode(bytes), source, prefix, 12);
 }

@@ -9,10 +9,10 @@ import { fadeUp, staggerContainer } from "@/lib/motion";
 const BELLWETHERS: { symbol: string; label: string }[] = [
   { symbol: "^GSPC", label: "S&P 500" },
   { symbol: "^IXIC", label: "Nasdaq" },
-  { symbol: "^DJI", label: "Dow" },
+  { symbol: "GC=F", label: "זהב · חוזה עתידי" },
   { symbol: "BTC", label: "Bitcoin" },
   { symbol: "ETH", label: "Ethereum" },
-  { symbol: "EURUSD", label: "EUR/USD" },
+  { symbol: "USDILS", label: "דולר / שקל" },
 ];
 
 export function MarketOverview() {
@@ -26,7 +26,7 @@ export function MarketOverview() {
           השווקים עכשיו
         </h2>
         <span className="text-[11px]" style={{ color: "var(--fg-dim)" }}>
-          בזמן אמת · Yahoo Finance
+          Yahoo Finance · הנתונים עשויים להתעכב
         </span>
       </div>
       <motion.div

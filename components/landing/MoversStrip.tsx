@@ -67,7 +67,7 @@ export function MoversStrip() {
             תנועות היום
           </h2>
           <span className="text-[11px]" style={{ color: "var(--fg-dim)" }}>
-            מעוגן לפתיחה של היום
+            שינוי ביחס לסגירה הקודמת
           </span>
         </div>
         <Link
