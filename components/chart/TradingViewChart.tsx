@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { AssetClass } from "@/lib/types";
 
 /* Minimal typing for the injected global. */
@@ -14,6 +14,7 @@ const SCRIPT_SRC = "https://s3.tradingview.com/tv.js";
 
 const INDEX_MAP: Record<string, string> = {
   "^GSPC": "SPX",
+  "^TA125.TA": "TASE:TA125",
   "^IXIC": "IXIC",
   "^DJI": "DJI",
   "^NDX": "NDX",
@@ -24,8 +25,18 @@ const INDEX_MAP: Record<string, string> = {
   "^N225": "NI225",
 };
 
+const FUTURES_EXCHANGE: Record<string, string> = {
+  GC: "COMEX", SI: "COMEX", HG: "COMEX", PL: "NYMEX", PA: "NYMEX",
+  CL: "NYMEX", BZ: "NYMEX", NG: "NYMEX", RB: "NYMEX", HO: "NYMEX",
+  ZC: "CBOT", ZW: "CBOT", ZS: "CBOT", KC: "ICEUS", SB: "ICEUS", CT: "ICEUS", CC: "ICEUS",
+};
+
 /** Map our resolved symbol → a TradingView symbol. */
 function tvSymbol(symbol: string, display: string, assetClass: AssetClass): string {
+  const root = symbol.endsWith("=F") ? symbol.slice(0, -2) : "";
+  const exchange = FUTURES_EXCHANGE[root];
+  if (exchange) return `${exchange}:${root}1!`;
+  if (symbol === "USDILS=X") return "FX_IDC:USDILS";
   if (assetClass === "crypto") return `${display}USD`;
   if (assetClass === "forex") return `FX:${display.replace("/", "")}`;
   if (assetClass === "index") return INDEX_MAP[symbol] ?? symbol.replace("^", "");
@@ -41,7 +52,7 @@ function loadScript(): Promise<void> {
     el.src = SCRIPT_SRC;
     el.async = true;
     el.onload = () => resolve();
-    el.onerror = () => reject(new Error("Failed to load TradingView"));
+    el.onerror = () => { scriptPromise = null; el.remove(); reject(new Error("Failed to load TradingView")); };
     document.head.appendChild(el);
   });
   return scriptPromise;
@@ -52,12 +63,16 @@ export function TradingViewChart({
   display,
   assetClass,
   interval = "D",
+  studies,
 }: {
   symbol: string;
   display: string;
   assetClass: AssetClass;
   interval?: string;
+  studies: string[];
 }) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const rawId = useId().replace(/[:]/g, "_");
   const containerId = `tv_${rawId}`;
   const ref = useRef<HTMLDivElement>(null);
@@ -77,7 +92,10 @@ export function TradingViewChart({
           theme: light ? "light" : "dark",
           style: "1",
           locale: "he",
-          timezone: "Etc/UTC",
+          timezone: "Asia/Jerusalem",
+          studies,
+          save_image: true,
+          hide_top_toolbar: false,
           toolbar_bg: light ? "#ffffff" : "#0e131f",
           enable_publishing: false,
           allow_symbol_change: true,
@@ -91,15 +109,18 @@ export function TradingViewChart({
         });
       })
       .catch(() => {
-        if (ref.current) {
-          ref.current.innerHTML =
-            '<div dir="rtl" style="display:grid;place-items:center;height:100%;color:#586079;font-size:13px">הגרף אינו זמין כרגע — TradingView לא נטען.</div>';
-        }
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [symbol, display, assetClass, interval, containerId]);
+  }, [symbol, display, assetClass, interval, containerId, studies, attempt]);
 
-  return <div id={containerId} ref={ref} className="h-full w-full" />;
+  return <div className="relative h-full">
+    <div id={containerId} ref={ref} className="h-full w-full" />
+    {failed && <div dir="rtl" role="status" className="absolute inset-0 grid place-content-center gap-3 bg-[var(--panel)] text-center">
+      <p>הגרף של TradingView לא נטען.</p>
+      <button className="control" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>טעינה מחדש</button>
+    </div>}
+  </div>;
 }

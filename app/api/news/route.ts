@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { translateFields } from "@/lib/ai/translate";
+import { assetGuides } from "@/lib/i18n/asset-guides";
 import { cached } from "@/lib/cache";
 import { resolve } from "@/lib/market";
 import {
-  getNews,
+  getNews, getHebrewNews,
   getCoinDeskNews,
   getFXStreetNews,
   getCNBCNews,
@@ -26,7 +28,7 @@ async function forexFactoryEvents(): Promise<NewsItem[]> {
       .slice(0, 2)
       .map((e, i) => ({
         id: `ff-${i}`,
-        headline: `${e.country} · ${e.title}${e.forecast ? ` (forecast ${e.forecast})` : ""}`,
+        headline: `${e.country} · ${e.title}${e.forecast ? ` (תחזית ${e.forecast})` : ""}`,
         url: "https://www.forexfactory.com/calendar",
         source: "Forex Factory",
         publishedAt: new Date(e.date).toISOString(),
@@ -59,7 +61,7 @@ export async function GET(req: NextRequest) {
       cached(key, 600, fn).then((x) => x.value).catch(() => []);
 
     // Per-symbol Yahoo for every asset, then asset-class-specific newsrooms.
-    const tasks: Promise<NewsItem[]>[] = [src(`news:${r.symbol}`, () => getNews(r.symbol))];
+    const tasks: Promise<NewsItem[]>[] = [src("news:he:" + r.symbol, () => getHebrewNews(r.display, assetGuides[r.symbol]?.name)), src(`news:${r.symbol}`, () => getNews(r.symbol))];
 
     if (r.assetClass === "equity" || r.assetClass === "index") {
       tasks.push(src("news:cnbc", getCNBCNews), src("news:marketwatch", getMarketWatchNews));
@@ -94,10 +96,19 @@ export async function GET(req: NextRequest) {
         }
       }
     }
-    const articles = dedupe(interleaved);
+    const articles = dedupe(interleaved).filter(item => {
+      const age = Date.now() - Date.parse(item.publishedAt);
+      return age >= 0 && age < 7 * 86_400_000 &&
+        !/ת[ו]?כני(?:ת|ות) חיסכון|פיקדון בריבית|high.yield savings|savings? (?:plans?|accounts?)|retirement accounts?|mortgage rates/i.test(item.headline);
+    }).slice(0, 14 - events.length);
+    const translated = await translateFields(articles.map(item => item.headline));
+    const localized = articles.map(item => ({
+      ...item, headline: translated.get(item.headline) ?? item.headline,
+      originalLanguage: translated.has(item.headline) ? undefined : "en",
+    }));
 
     // Forward-looking macro events first, then the balanced article mix.
-    const items = [...events, ...articles].slice(0, 14);
+    const items = [...events, ...localized].slice(0, 14);
 
     const sources = Array.from(new Set(items.map((i) => i.source)));
     return NextResponse.json({ items, sources, asOf: new Date().toISOString() });

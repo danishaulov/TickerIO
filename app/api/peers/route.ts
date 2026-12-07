@@ -3,6 +3,7 @@ import { cached } from "@/lib/cache";
 import { resolve } from "@/lib/market";
 import { getFundamentals } from "@/lib/providers/fundamentals";
 import { scoreFundamentals } from "@/lib/finance/fundamental-score";
+import { sectorHe } from "@/lib/i18n/market-text";
 import { SECTORS } from "@/lib/markets/leaders";
 import type { PeerRow, PeersResponse } from "@/lib/api";
 
@@ -60,7 +61,7 @@ async function build(symbolInput: string): Promise<PeersResponse> {
       ? Math.round((comps.filter((c) => c <= target).length - 1) / (comps.length - 1) * 100)
       : null;
 
-  return { symbol: r.symbol, sector: sec.label, compositePercentile, rows };
+  return { symbol: r.symbol, sector: sectorHe(sec.label), compositePercentile, rows };
 }
 
 export async function GET(req: NextRequest) {

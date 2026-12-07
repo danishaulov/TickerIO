@@ -303,8 +303,8 @@ function NewsImpact({ news }: { news: FundamentalsResponse["news"] }) {
 function Footer({ generatedBy }: { generatedBy: string }) {
   return (
     <p className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-[11px]" style={{ color: "var(--fg-dim)" }}>
-      <span>{UI.aiDisclaimer} · {UI.fundamentalsViaYahoo}</span>
-      <span>{UI.via(generatedBy)}</span>
+      <span>{generatedBy === "heuristic" ? "סקירה מחושבת לפי נתוני השוק" : UI.aiDisclaimer} · {UI.fundamentalsViaYahoo}</span>
+      <span>{generatedBy === "heuristic" ? "חישוב של TickerIO" : UI.via(generatedBy)}</span>
     </p>
   );
 }

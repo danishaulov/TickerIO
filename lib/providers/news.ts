@@ -51,7 +51,8 @@ function parseRss(xml: string, source: string, idPrefix: string, limit: number):
     const headline = tag(block, "title");
     const link = tag(block, "link");
     const pub = tag(block, "pubDate");
-    if (!headline) continue;
+    const time = Date.parse(pub);
+    if (!headline || !/^https?:\/\//i.test(link) || !Number.isFinite(time)) continue;
     const srcTag = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
     const description = tag(block, "description");
     items.push({
@@ -60,7 +61,7 @@ function parseRss(xml: string, source: string, idPrefix: string, limit: number):
       url: link,
       description: description || undefined,
       source: srcTag ? decode(srcTag[1]) : source,
-      publishedAt: pub ? new Date(pub).toISOString() : new Date().toISOString(),
+      publishedAt: new Date(time).toISOString(),
       kind: "news",
     });
   }
@@ -170,4 +171,14 @@ export async function getCointelegraphNews(): Promise<NewsItem[]> {
 /** Decrypt (crypto) — direct RSS. */
 export async function getDecryptNews(): Promise<NewsItem[]> {
   return directRss("https://decrypt.co/feed", "Decrypt", "decrypt", 6);
+}
+
+
+export async function getHebrewNews(symbol: string, name?: string): Promise<NewsItem[]> {
+  const term = name ? '"' + name + '" OR "' + symbol + '"' : '"' + symbol + '"';
+  const query = "(" + term + ") (site:globes.co.il OR site:calcalist.co.il OR site:themarker.com OR site:bizportal.co.il) when:7d";
+  const url = "https://news.google.com/rss/search?" + new URLSearchParams({q: query, hl: "he", gl: "IL", ceid: "IL:he"});
+  return (await directRss(url, "חדשות בעברית", "he", 5)).map(item => ({
+    ...item, headline: item.headline.split(" - " + item.source).join("").trim(), description: undefined,
+  }));
 }

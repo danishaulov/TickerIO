@@ -7,6 +7,7 @@ import { useBatchQuotes } from "@/lib/hooks";
 import { formatPercent, direction } from "@/lib/format";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { sectorHe } from "@/lib/i18n/market-text";
 import { SECTORS, type SectorDef } from "@/lib/markets/leaders";
 import { DURATION, EASE, SPRING, staggerContainer } from "@/lib/motion";
 import { RankedQuotes } from "./RankedQuotes";
@@ -60,7 +61,7 @@ function SectorTile({
       }}
     >
       <div className="flex w-full items-center justify-between">
-        <span className="text-sm font-semibold">{sector.label}</span>
+        <span className="text-sm font-semibold">{sectorHe(sector.label)}</span>
         <ChevronRight size={14} data-flip-rtl style={{ color: selected ? "var(--accent)" : "var(--fg-dim)" }} />
       </div>
       <div className="flex items-baseline gap-2">
@@ -144,7 +145,7 @@ export function SectorBoard() {
                 exit={reduce ? undefined : { opacity: 0, x: 8 }}
                 transition={{ duration: DURATION.fast, ease: EASE }}
               >
-                {active.label} — מובילים
+                {sectorHe(active.label)} — מובילים
               </motion.h3>
             </AnimatePresence>
             <span className="text-xs" style={{ color: "var(--fg-dim)" }}>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Info, ExternalLink } from "lucide-react";
 import type { AssetProfileResponse } from "@/lib/api";
+import { sectorHe } from "@/lib/i18n/market-text";
 import { UI } from "@/lib/i18n/he";
 import { WidgetCard } from "./WidgetCard";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -52,7 +53,7 @@ export function AssetProfileCard({
 
   return (
     <WidgetCard
-      title={UI.about(data?.display ?? display)}
+      title={UI.about(data?.name ?? display)}
       action={
         data?.url ? (
           <a
@@ -61,7 +62,7 @@ export function AssetProfileCard({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
           >
-            {data.source === "Wikipedia" ? "ויקיפדיה" : "אתר רשמי"}
+            {data.source}
             <ExternalLink size={12} />
           </a>
         ) : null
@@ -103,7 +104,7 @@ export function AssetProfileCard({
 
             {(data.sector || data.industry || data.country || data.employees) && (
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 sm:grid-cols-4">
-                {data.sector && <Meta label={META_LABEL.sector} value={data.sector} />}
+                {data.sector && <Meta label={META_LABEL.sector} value={sectorHe(data.sector)} />}
                 {data.industry && <Meta label={META_LABEL.industry} value={data.industry} />}
                 {data.country && <Meta label={META_LABEL.country} value={data.country} />}
                 {data.employees && (

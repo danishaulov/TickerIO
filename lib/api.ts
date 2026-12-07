@@ -16,7 +16,7 @@ async function get<T>(url: string): Promise<T> {
   const json = await res.json().catch(() => {
     throw new Error("השרת לא החזיר נתונים תקינים. נסו שוב בעוד רגע.");
   });
-  if (!res.ok) throw new Error((json as { error?: string }).error ?? `Request failed: ${res.status}`);
+  if (!res.ok) throw new Error((json as { error?: string }).error ?? `הבקשה נכשלה (קוד ${res.status})`);
   return json as T;
 }
 

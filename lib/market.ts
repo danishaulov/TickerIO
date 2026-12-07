@@ -25,7 +25,7 @@ export async function profile(
   const r = resolve(input);
   // Profiles barely change → cache a day. The display name comes from the
   // (cheap, already-cached) quote so Wikipedia fallbacks resolve the right page.
-  const { value, stale } = await cached(`profile:${r.symbol}`, 86_400, async () => {
+  const { value, stale } = await cached(`profile:he:${r.symbol}`, 86_400, async () => {
     const name = await getQuote(r)
       .then((q) => q.name)
       .catch(() => r.display);

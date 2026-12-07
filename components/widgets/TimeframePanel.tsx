@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { TimeframeRow } from "@/lib/types";
 import { direction, formatPercent, formatSignedPrice } from "@/lib/format";
+import { anchorHe } from "@/lib/i18n/market-text";
 import { UI, periodLabelHe } from "@/lib/i18n/he";
 import { WidgetCard } from "./WidgetCard";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -63,13 +64,13 @@ export function TimeframePanel({
               <div
                 key={tf.label}
                 className="grid grid-cols-[64px_1fr_auto] items-center gap-3"
-                title={`${UI.anchor}: ${new Date(tf.anchorAt).toUTCString()} · ${formatSignedPrice(tf.changeAbs, currency)}`}
+                title={`${UI.anchor}: ${new Date(tf.anchorAt).toLocaleString("he-IL", {timeZone: "Asia/Jerusalem"}) + " שעון ישראל"} · ${formatSignedPrice(tf.changeAbs, currency)}`}
               >
                 {/* Label + anchor */}
                 <div className="leading-tight">
                   <div className="text-sm font-semibold">{periodLabelHe(tf.label)}</div>
                   <div className="text-[10px]" style={{ color: "var(--fg-dim)" }}>
-                    {tf.anchor}
+                    {anchorHe(tf.anchor)}
                   </div>
                 </div>
 

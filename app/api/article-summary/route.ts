@@ -29,13 +29,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object") return NextResponse.json({error: "בקשה לא תקינה"}, { status: 400 });
   const { symbol = "", headline = "", description = "", url = "" } = body;
-  if (!headline && !url) {
+  if (![symbol, headline, description, url].every(v => typeof v === "string") || (!headline && !url)) {
     return NextResponse.json({ error: "headline or url required" }, { status: 400 });
   }
 
   try {
-    const key = `article-summary:${hash(url || headline)}`;
+    const key = `article-summary:${hash(JSON.stringify([symbol, url, headline]))}`;
     const hit = cacheGet<ArticleSummary>(key);
     if (hit) return NextResponse.json(hit);
 

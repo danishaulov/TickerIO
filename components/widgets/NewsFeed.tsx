@@ -76,8 +76,9 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
             rel="noopener noreferrer"
             className="block text-sm leading-snug text-[var(--fg)] group-hover:text-white"
           >
-            {item.headline}
+            <bdi>{item.headline}</bdi>
           </a>
+          {item.originalLanguage && <span className="text-xs text-[var(--fg-muted)]">כותרת המקור באנגלית · התרגום אינו זמין כרגע</span>}
           <p className="mt-0.5 flex items-center gap-1.5 text-xs" style={{ color: "var(--fg-dim)" }}>
             <span style={{ color: sourceTint(item.source) }}>{item.source}</span>
             <span>· {rel(item.publishedAt)}</span>

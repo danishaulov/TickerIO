@@ -75,6 +75,7 @@ export interface NewsItem {
   id: string;
   source: string;
   headline: string;
+  originalLanguage?: "en";
   url: string;
   /** Short article excerpt from the feed — the lead/context behind the headline. */
   description?: string;

@@ -3,6 +3,8 @@
  * Drives the macro "event risk" rail — high-impact events move every market.
  */
 
+import { translateFields } from "@/lib/ai/translate";
+import { calendarNames } from "@/lib/i18n/market-text";
 import { z } from "zod";
 import { fetchJson } from "@/lib/cache";
 import type { CalendarEvent } from "@/lib/types";
@@ -30,11 +32,13 @@ export async function getEconomicCalendar(): Promise<CalendarEvent[]> {
   const raw = await fetchJson<unknown>(
     "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   );
-  const parsed = schema.parse(raw);
+  const parsed = schema.parse(raw).filter(e => ["High", "Medium"].includes(normImpact(e.impact)));
+  const translations = await translateFields(parsed.filter(e => !calendarNames[e.title]).map(e => e.title));
+  const currencies = new Intl.DisplayNames(["he"], { type: "currency", fallback: "code" });
   return parsed
     .map((e) => ({
-      title: e.title,
-      country: e.country,
+      title: calendarNames[e.title] ?? translations.get(e.title) ?? e.title,
+      country: /^[A-Z]{3}$/.test(e.country) ? currencies.of(e.country) ?? e.country : e.country,
       impact: normImpact(e.impact),
       date: e.date,
       forecast: e.forecast,

@@ -1,3 +1,6 @@
+import { assetGuides } from "@/lib/i18n/asset-guides";
+import { isHebrew, sectorHe } from "@/lib/i18n/market-text";
+import { translateFields } from "@/lib/ai/translate";
 /**
  * Asset profile provider — a plain-language "about" for a symbol: what it is,
  * what it does, and (for companies) its flagship products. Factual & sourced,
@@ -105,6 +108,16 @@ async function wikiSummary(query: string): Promise<{ summary: string; url?: stri
   return null;
 }
 
+async function hebrewEdition(query: string): Promise<{summary: string; url: string} | null> {
+  const args = new URLSearchParams({action:"query", titles:query, redirects:"1", prop:"langlinks", lllang:"he", format:"json", formatversion:"2"});
+  const data = await fetchJson<{query?: {pages?: {langlinks?: {title: string}[]}[]}}>("https://en.wikipedia.org/w/api.php?" + args);
+  const title = data.query?.pages?.[0]?.langlinks?.[0]?.title;
+  if (!title) return null;
+  const page = wikiSummarySchema.parse(await fetchJson<unknown>("https://he.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title)));
+  if (page.type === "disambiguation" || !isHebrew(page.extract)) return null;
+  return {summary:page.extract, url:page.content_urls?.desktop?.page ?? "https://he.wikipedia.org/wiki/" + encodeURIComponent(title)};
+}
+
 const CURRENCY_NAMES: Record<string, string> = {
   USD: "United States dollar",
   EUR: "Euro",
@@ -147,29 +160,27 @@ export async function getProfile(
     asOf: new Date().toISOString(),
   };
 
-  // Equities: prefer Yahoo's business profile (richest on operations & products).
-  if (resolved.assetClass === "equity") {
-    const y = await yahooProfile(resolved.symbol);
-    if (y) {
-      return {
-        ...base,
-        summary: y.summary,
-        sector: y.sector,
-        industry: y.industry,
-        website: y.website,
-        url: y.website,
-        country: y.country,
-        employees: y.employees,
-        source: "Yahoo Finance",
-      };
-    }
-  }
 
-  // Everything else (and the equity fallback): the Wikipedia article summary.
-  const w = await wikiSummary(wikiQuery(resolved, name));
-  if (w) {
-    return { ...base, summary: w.summary, url: w.url, source: "Wikipedia" };
-  }
-
-  throw new Error(`No profile available for ${resolved.display}`);
+  const guide = assetGuides[resolved.symbol];
+  const yahoo = resolved.assetClass === "equity" ? await yahooProfile(resolved.symbol).catch(() => null) : null;
+  const wiki = !guide && !yahoo ? await wikiSummary(wikiQuery(resolved, name)) : null;
+  const raw = yahoo?.summary ?? wiki?.summary;
+  const excerpt = raw?.match(/^[\s\S]{1,1050}(?:[.!?](?=\s|$))/)?.[0] ?? raw?.slice(0,1000);
+  const country = yahoo?.country;
+  const locations: Record<string,string> = {"United States":"ארצות הברית","United Kingdom":"בריטניה","Israel":"ישראל","China":"סין","Japan":"יפן","Germany":"גרמניה","Canada":"קנדה","Taiwan":"טאיוואן"};
+  const industry = yahoo?.industry && sectorHe(yahoo.industry);
+  const fields = [!guide && excerpt, country && !locations[country] && country, industry && !isHebrew(industry) && industry].filter((v): v is string => typeof v === "string" && !!v);
+  const translations = await translateFields(fields);
+  const translated = excerpt && translations.get(excerpt);
+  const native = !guide && !translated ? await hebrewEdition(wiki?.url ? decodeURIComponent(wiki.url.split("/wiki/").pop() ?? name) : name).catch(() => null) : null;
+  const summary = guide?.summary ?? translated ?? native?.summary;
+  if (!summary) throw new Error("אין כרגע תיאור מאומת בעברית לנכס הזה.");
+  return {
+    ...base, name: guide?.name ?? name, summary, sector: yahoo?.sector,
+    industry: industry && (translations.get(industry) ?? (isHebrew(industry) ? industry : undefined)),
+    country: country && (locations[country] ?? translations.get(country)),
+    employees: yahoo?.employees, website: yahoo?.website,
+    url: guide?.url ?? native?.url ?? wiki?.url ?? ("https://finance.yahoo.com/quote/" + encodeURIComponent(resolved.symbol) + "/profile/"),
+    source: guide?.source ?? (wiki || native ? "ויקיפדיה" : "Yahoo Finance"),
+  };
 }

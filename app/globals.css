@@ -345,3 +345,13 @@ body {
     animation: none !important;
   }
 }
+
+.chart-panel { position: relative; inset: auto; display: flex; flex-direction: column; width: 100%; height: clamp(480px, 66vh, 720px); max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius); }
+.chart-panel:modal, .chart-shell:fullscreen .chart-panel { height: 100dvh; width: 100%; border-radius: 0; }
+.chart-panel:modal { position: fixed; inset: 0; }
+.chart-panel::backdrop { background: var(--bg); }
+.chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .6rem .8rem; border-bottom: 1px solid var(--border); }
+.chart-toolbar label, .chart-toolbar button { display: inline-flex; align-items: center; gap: .35rem; font-size: .875rem; }
+.chart-toolbar button { margin-inline-start: auto; min-height: 42px; }
+.chart-toolbar select { max-width: 49vw; padding: .5rem .35rem; color: var(--fg); background: var(--panel-2); border-radius: .35rem; }
+.chart-note { padding: .4rem .8rem; color: var(--fg-muted); font-size: .8rem; }

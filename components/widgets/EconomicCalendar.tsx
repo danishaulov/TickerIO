@@ -13,7 +13,7 @@ function impactColor(impact: CalendarEvent["impact"]): string {
 function when(date: string): string {
   const d = new Date(date);
   if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("he-IL", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 export function EconomicCalendar({

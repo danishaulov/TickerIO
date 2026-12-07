@@ -81,10 +81,10 @@ export function WatchlistClient() {
   }
   function exportQuotes() {
     downloadCsv("tickerio-watchlist.csv", [
-      ["Symbol", "Name", "Asset class", "Currency", "Price", "Change", "Change %", "Quote time", "Status"],
+      ["סימול", "שם", "סוג נכס", "מטבע", "מחיר", "שינוי", "שינוי באחוזים", "זמן הציטוט", "מצב הנתונים"],
       ...rows.map(({ symbol, quote }) => {
         const q = quote.data;
-        return [symbol, q?.name, q?.assetClass, q?.currency, q?.price, q?.change, q?.changePct, q?.asOf, q ? q.stale || quote.isError ? "Delayed" : "Available" : "Unavailable"];
+        return [symbol, q?.name, q && assetClassHe(q.assetClass), q?.currency, q?.price, q?.change, q?.changePct, q?.asOf, q ? q.stale || quote.isError ? "בהשהיה" : "זמין" : "לא זמין"];
       }),
     ]);
   }
