@@ -25,8 +25,9 @@ export function formatPrice(value: number, currency = "USD"): string {
 }
 
 export function formatPercent(value: number): string {
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
+  const rounded = Number(value.toFixed(2));
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded.toFixed(2)}%`;
 }
 
 export function formatSignedPrice(value: number, currency = "USD"): string {

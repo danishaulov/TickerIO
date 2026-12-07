@@ -27,7 +27,8 @@ const feeds: Record<Desk, Record<string, () => Promise<NewsItem[]>>> = {
 export async function GET(req: NextRequest) {
   const desk = req.nextUrl.searchParams.get("desk") ?? "all";
   if (desk !== "all" && !isDesk(desk)) return NextResponse.json({ error: "unknown desk" }, { status: 400 });
-  const sections: Desk[] = desk === "all" ? ["israel", "world", "crypto", "commodities"] : [desk];
+  const sections: Desk[] = desk === "all" ? ["israel", "world", "crypto", "commodities"]
+    : desk === "crypto" || desk === "commodities" ? [desk, "israel", "world"] : [desk];
   const oldest = Date.now() - 14 * 86_400_000;
   const groups = await Promise.all(sections.flatMap(section => Object.entries(feeds[section]).map(async ([key, load]) => {
     try {
@@ -38,13 +39,13 @@ export async function GET(req: NextRequest) {
       });
       const items = result.value.flatMap(item => {
         const published = Date.parse(item.publishedAt);
-        if (published < oldest || published > Date.now() + 300_000) return [];
+        if (!Number.isFinite(published) || published < oldest || published > Date.now() + 300_000) return [];
         const match = classifyStory(item, section);
-        return match ? [{ ...item, ...match, desk: section }] : [];
+        return match && (desk === "all" || match.desk === desk) ? [{ ...item, ...match }] : [];
       });
-      return { items, stale: result.stale, available: true };
+      return { section, items, stale: result.stale, available: true };
     } catch {
-      return { items: [], stale: true, available: false };
+      return { section, items: [], stale: true, available: false };
     }
   })));
   const links = new Set<string>();
@@ -64,8 +65,9 @@ export async function GET(req: NextRequest) {
     const lead = items.findIndex(item => /[א-ת]{2}/.test(item.headline) && Date.parse(item.publishedAt) >= cutoff);
     if (lead > 0) items.unshift(...items.splice(lead, 1));
   }
-  return NextResponse.json({ items, partial: groups.some(group => group.stale) }, {
-    status: groups.some(group => group.available) ? 200 : 503,
+  const primary = groups.filter(group => desk === "all" || group.section === desk);
+  return NextResponse.json({ items, partial: primary.some(group => group.stale) }, {
+    status: items.length || primary.some(group => group.available) ? 200 : 503,
     headers: { "Cache-Control": items.length ? "public, s-maxage=120, stale-while-revalidate=60" : "no-store" },
   });
 }

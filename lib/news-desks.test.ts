@@ -27,6 +27,15 @@ describe("newsroom", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ partial: true, items: [{ source: "גלובס" }] });
   });
+  it("includes crypto market coverage from a general publisher in the crypto desk", async () => {
+    const now = new Date().toUTCString();
+    vi.stubGlobal("fetch", async (url: string) => url.includes("marketwatch")
+      ? new Response(entry(now, "https://example.com/btc").replace("כותרת &amp; עדכון &amp;#8226;", "Bitcoin prices fall after ETF outflows"))
+      : new Response(null, { status: 503 }));
+    const response = await GET(new NextRequest("https://example.com/api/headlines?desk=crypto"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({desk:"crypto", url:"https://example.com/btc"})]));
+  });
   it("resolves the shekel example as a currency pair", () => {
     expect(resolveSymbol("USD/ILS")).toMatchObject({ assetClass: "forex", symbol: "USDILS=X" });
   });

@@ -32,6 +32,10 @@ describe("market news selection", () => {
     expect(classifyStory({headline:"A gold medal at the Olympics"},"commodities")).toBeNull();
     expect(classifyStory({headline:"Bitcoin conference unveils new merchandise"},"crypto")).toBeNull();
   });
+  it("assigns a subject desk to stories from general publishers", () => {
+    expect(classifyStory({headline:"הביטקוין צולל בעשרות אחוזים"},"world")?.desk).toBe("crypto");
+    expect(classifyStory({headline:"Crude oil prices fell on rising supply"},"world")?.desk).toBe("commodities");
+  });
   it("links to a chart only when the headline names the instrument", () => {
     expect(classifyStory({headline:"WTI futures drop on rising supply"},"commodities")?.related?.symbol).toBe("CL=F");
     expect(classifyStory({headline:"Oil prices rise on growing demand"},"commodities")?.related).toBeUndefined();

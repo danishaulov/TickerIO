@@ -38,6 +38,10 @@ export function classifyStory(item: Story, desk: Desk) {
   const title = item.headline;
   const context = title + " " + (item.description ?? "").slice(0, 220);
   if (isConsumerStory(item) || offTopic.test((item.description ?? "").slice(0, 100))) return null;
+  if (desk === "world" || desk === "israel") {
+    if (digital.test(title)) desk = "crypto";
+    else if (commodity.test(title) && catalyst.test(title)) desk = "commodities";
+  }
   const marketEvent = markets.test(context) || catalyst.test(context);
   let topic: string;
   if (desk === "crypto" || desk === "commodities") {
@@ -53,5 +57,5 @@ export function classifyStory(item: Story, desk: Desk) {
     else return null;
   }
   const asset = assets.find(([pattern]) => pattern.test(title));
-  return { topic, related: asset ? { label: asset[1], symbol: asset[2] } : undefined };
+  return { desk, topic, related: asset ? { label: asset[1], symbol: asset[2] } : undefined };
 }

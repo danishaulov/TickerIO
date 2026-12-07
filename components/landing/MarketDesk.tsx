@@ -64,7 +64,7 @@ export function MarketDesk() {
       {plotted ? <HistoryPlot candles={candles} precision={precision} label={`מחירי ${active.name} בתקופה הנבחרת, מ־${precision.format(first.c)} עד ${precision.format(last.c)}`} /> :
         <div className="plot-empty" role="status">{history.isLoading ? "טוענים את סדרת המחירים…" : <>אין כרגע סדרת מחירים לתקופה הזאת. <button onClick={() => history.refetch()}>טעינה חוזרת</button></>}</div>}
       <div className="instrument-foot"><div role="group" aria-label="תקופת הגרף">{(Object.keys(periods) as (keyof typeof periods)[]).map(key => <button key={key} aria-pressed={key === period} onClick={() => setPeriod(key)}>{periods[key]}</button>)}</div>
-        <small>מחירי נרות יומיים · Yahoo Finance</small></div>
+        <small>מחירי סגירה יומיים · Yahoo Finance</small></div>
     </div>
     <div className="benchmark-list"><div className="benchmark-head"><h2>מדדי ייחוס ונכסים</h2><span>שינוי יומי</span></div>
       {assets.map(asset => {
