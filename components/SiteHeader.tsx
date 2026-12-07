@@ -71,7 +71,7 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
           </Link>)}
         </nav>
       </div>}
-      <div className="hidden sm:block"><TickerTape /></div>
+      {pathname !== "/" && <div className="hidden sm:block"><TickerTape /></div>}
     </header>
   );
 }

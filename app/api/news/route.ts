@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { classifyStory, isConsumerStory } from "@/lib/market-news";
 import { cached } from "@/lib/cache";
 import { resolve } from "@/lib/market";
 import {
@@ -89,7 +90,8 @@ export async function GET(req: NextRequest) {
       for (const g of newsGroups) {
         const item = g[round];
         if (item) {
-          interleaved.push(item);
+          const desk = r.assetClass === "crypto" ? "crypto" : r.symbol.endsWith("=F") ? "commodities" : "world";
+          if (!isConsumerStory(item) && (g === newsGroups[0] || classifyStory(item, desk))) interleaved.push(item);
           more = true;
         }
       }

@@ -6,6 +6,7 @@ import { getFinancialHistory } from "@/lib/providers/financials-history";
 import { scoreFundamentals, scoreToBand, type Band, type PillarScore } from "@/lib/finance/fundamental-score";
 import { summarizeTrends } from "@/lib/finance/trends";
 import { valuationDcf } from "@/lib/finance/dcf";
+import { isConsumerStory } from "@/lib/market-news";
 import { getNews } from "@/lib/providers/news";
 import { computeFearGreed } from "@/lib/finance/fear-greed";
 import { technicalScore, computeTrendBias } from "@/lib/finance/trend-bias";
@@ -488,7 +489,7 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
 
   const recentNews = news.filter(item => {
     const age = Date.now() - Date.parse(item.publishedAt);
-    return age >= 0 && age <= 7 * 86_400_000;
+    return !isConsumerStory(item) && age >= 0 && age <= 7 * 86_400_000;
   }).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 6);
   const newsForLlm = recentNews
     .map((n) => ({

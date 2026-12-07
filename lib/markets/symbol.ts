@@ -62,6 +62,9 @@ export function resolveSymbol(raw: string): ResolvedSymbol {
       refTz: "UTC",
     };
   }
+  if (input === "^TA125.TA" || input === "TA125") {
+    return { symbol: "^TA125.TA", input, display: "TA125", assetClass: "index", refTz: "Asia/Jerusalem" };
+  }
   if (input.startsWith("^")) {
     return { symbol: input, input, display: input, assetClass: "index", refTz: "America/New_York" };
   }

@@ -14,6 +14,7 @@ const SCRIPT_SRC = "https://s3.tradingview.com/tv.js";
 
 const INDEX_MAP: Record<string, string> = {
   "^GSPC": "SPX",
+  "^TA125.TA": "TASE:TA125",
   "^IXIC": "IXIC",
   "^DJI": "DJI",
   "^NDX": "NDX",

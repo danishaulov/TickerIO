@@ -22,7 +22,7 @@ describe("newsroom", () => {
     expect(network).not.toHaveBeenCalled();
   });
   it("returns remaining coverage with a partial status when one publisher is offline", async () => {
-    vi.stubGlobal("fetch", async (url: string) => url.includes("globes") ? new Response(entry(date, "https://example.com/story")) : new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", async (url: string) => url.includes("globes") ? new Response(entry(new Date().toUTCString(), "https://example.com/story").replace("כותרת &amp; עדכון &amp;#8226;", "מניות הבנקים עלו בבורסה בתל אביב")) : new Response(null, { status: 503 }));
     const response = await GET(new NextRequest("https://example.com/api/headlines?desk=israel"));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ partial: true, items: [{ source: "גלובס" }] });
