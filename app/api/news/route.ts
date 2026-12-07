@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     // Per-symbol Yahoo for every asset, then asset-class-specific newsrooms.
     const tasks: Promise<NewsItem[]>[] = [src(`news:${r.symbol}`, () => getNews(r.symbol))];
 
-    if (r.assetClass === "equity" || r.assetClass === "index") {
+    if (r.assetClass === "equity" || r.assetClass === "index" || r.assetClass === "future") {
       tasks.push(src("news:cnbc", getCNBCNews), src("news:marketwatch", getMarketWatchNews));
     }
     if (r.assetClass === "crypto") {

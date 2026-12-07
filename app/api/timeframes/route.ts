@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
       quote(symbol),
     ]);
 
-    const tz = resolved.assetClass === "equity" || resolved.assetClass === "index"
+    const tz = resolved.assetClass !== "crypto" && resolved.assetClass !== "forex"
       ? q.exchangeTz
       : "UTC";
 

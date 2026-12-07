@@ -6,7 +6,7 @@ import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useBatchQuotes } from "@/lib/hooks";
 import { MOVERS_UNIVERSE } from "@/lib/markets/leaders";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, quoteUnit } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DURATION, EASE, staggerContainer } from "@/lib/motion";
 import type { MiniQuote } from "@/lib/types";
@@ -74,7 +74,7 @@ function RangeRow({ r, tone, metric, reduce }: { r: Ranged; tone: string; metric
           />
         </div>
         <span className="w-20 shrink-0 text-end font-mono-num text-sm">
-          {formatPrice(r.q.price, r.q.currency)}
+          {formatPrice(r.q.price, quoteUnit(r.q))}
         </span>
         <span className="w-24 shrink-0 text-end font-mono-num text-xs font-semibold" style={{ color: tone }}>
           {metric}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useBatchQuotes } from "@/lib/hooks";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DURATION, EASE, staggerContainer } from "@/lib/motion";
 import type { MiniQuote } from "@/lib/types";
@@ -47,7 +47,7 @@ function Row({ q, rank, reduce }: { q: MiniQuote; rank?: number; reduce: boolean
         <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "var(--fg-muted)" }}>
           {q.name}
         </span>
-        <span className="shrink-0 font-mono-num text-sm">{formatPrice(q.price, q.currency)}</span>
+        <span className="shrink-0 font-mono-num text-sm">{formatPrice(q.price, quoteUnit(q))}</span>
         <span className="w-20 shrink-0 text-end font-mono-num text-sm font-semibold" style={{ color }}>
           {formatPercent(q.changePct)}
         </span>

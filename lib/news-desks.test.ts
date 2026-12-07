@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { parseRss } from "@/lib/providers/news";
 import { GET } from "@/app/api/headlines/route";
+import { formatPrice, quoteUnit } from "@/lib/format";
 import { resolveSymbol } from "@/lib/markets/symbol";
 
 const entry = (date: string, url: string) => `<item><title><![CDATA[כותרת &amp; עדכון &amp;#8226;]]></title><link>${url}</link><pubDate>${date}</pubDate></item>`;
@@ -35,6 +36,10 @@ describe("newsroom", () => {
     const response = await GET(new NextRequest("https://example.com/api/headlines?desk=crypto"));
     expect(response.status).toBe(200);
     expect((await response.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({desk:"crypto", url:"https://example.com/btc"})]));
+  });
+  it("quotes the Tel Aviv index in points and identifies commodity futures", () => {
+    expect(formatPrice(4000, quoteUnit({...resolveSymbol("TA125"), currency:"ILS"}))).toBe("4,000.00 נקודות");
+    expect(resolveSymbol("GC=F")).toMatchObject({assetClass:"future", symbol:"GC=F", display:"GC"});
   });
   it("resolves the shekel example as a currency pair", () => {
     expect(resolveSymbol("USD/ILS")).toMatchObject({ assetClass: "forex", symbol: "USDILS=X" });

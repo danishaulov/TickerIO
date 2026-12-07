@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X, Link as LinkIcon, Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { fetchCandles, fetchQuote, fetchTimeframes } from "@/lib/api";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { parseCompareSymbols, normalizeSymbols, COMPARE_LIMIT } from "@/lib/symbol-list";
 import { normalizeComparison } from "@/lib/finance/comparison";
 import { downloadCsv } from "@/lib/export";
@@ -110,7 +110,7 @@ export function CompareClient() {
           const normalized = series.find((x) => x.symbol === s);
           return <tr key={s} className="border-b last:border-0">
             <th scope="row" className="px-4 py-4 text-start"><Link href={`/${encodeURIComponent(s)}`} className="flex items-center gap-2 font-semibold hover:text-[var(--accent)]"><span className="h-2 w-2 rounded-full" style={{ background: PALETTE[i] }} /><bdi>{q?.display ?? s}</bdi></Link></th>
-            <td className="px-4 py-4 text-end font-mono-num">{q ? formatPrice(q.price, q.currency) : quoteResults[i].isPending ? <Skeleton className="ms-auto h-4 w-16" /> : "—"}{q && (q.stale || quoteResults[i].isError) && <span className="mt-1 block text-[10px] text-[var(--warn)]">מושהה</span>}</td>
+            <td className="px-4 py-4 text-end font-mono-num">{q ? formatPrice(q.price, quoteUnit(q)) : quoteResults[i].isPending ? <Skeleton className="ms-auto h-4 w-16" /> : "—"}{q && (q.stale || quoteResults[i].isError) && <span className="mt-1 block text-[10px] text-[var(--warn)]">מושהה</span>}</td>
             <td className="px-4 py-4 text-end">{percentCell(normalized?.points.at(-1)?.value, pending)}</td>
             {["Day", "Week", "Month", "YTD"].map((label) => <td key={label} className="px-4 py-4 text-end">{percentCell(tfResults[i].data?.rows.find((r) => r.label === label)?.changePct, tfResults[i].isPending)}</td>)}
           </tr>;

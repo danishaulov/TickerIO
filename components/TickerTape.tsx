@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import { fetchQuote } from "@/lib/api";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { normalizeSymbol } from "@/lib/symbol-list";
 
 const TAPE = [
@@ -31,7 +31,7 @@ function Item({ symbol, duplicate }: { symbol: string; duplicate: boolean }) {
       {data && (
         <>
           <span className="font-mono-num text-xs" style={{ color: "var(--fg-muted)" }}>
-            {formatPrice(data.price, data.currency)}
+            {formatPrice(data.price, quoteUnit(data))}
           </span>
           <span className="font-mono-num text-xs font-semibold" style={{ color }}>
             {formatPercent(data.changePct)}

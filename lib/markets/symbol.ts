@@ -65,6 +65,9 @@ export function resolveSymbol(raw: string): ResolvedSymbol {
   if (input === "^TA125.TA" || input === "TA125") {
     return { symbol: "^TA125.TA", input, display: "TA125", assetClass: "index", refTz: "Asia/Jerusalem" };
   }
+  if (input.endsWith("=F")) {
+    return { symbol: input, input, display: input.slice(0, -2), assetClass: "future", refTz: "America/New_York" };
+  }
   if (input.startsWith("^")) {
     return { symbol: input, input, display: input, assetClass: "index", refTz: "America/New_York" };
   }

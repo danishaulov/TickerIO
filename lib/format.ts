@@ -4,7 +4,17 @@
  * conversion happens at render time, per CLAUDE.md §1.2.5.
  */
 
+/** Indices are displayed in points, except Treasury yield indices quoted in percent. */
+export function quoteUnit(quote: { assetClass: string; symbol: string; currency: string }): string {
+  if (quote.assetClass !== "index") return quote.currency;
+  return ["^IRX", "^FVX", "^TNX", "^TYX"].includes(quote.symbol) ? "%" : "נקודות";
+}
+
 export function formatPrice(value: number, currency = "USD"): string {
+  if (currency === "נקודות" || currency === "%") {
+    const number = value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return currency === "%" ? number + "%" : number + " נקודות";
+  }
   const fractionDigits = value >= 1000 ? 2 : value >= 1 ? 2 : 4;
   try {
     return new Intl.NumberFormat("en-US", {

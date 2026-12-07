@@ -2,7 +2,7 @@
 
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { QuoteResponse } from "@/lib/api";
-import { formatPrice, formatPercent, formatSignedPrice, direction } from "@/lib/format";
+import { formatPrice, quoteUnit, formatPercent, formatSignedPrice, direction } from "@/lib/format";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WatchStar } from "@/components/WatchStar";
@@ -46,7 +46,7 @@ export function PriceHeader({
   const up = dir !== "down";
   const color = up ? "var(--up)" : "var(--down)";
   const Icon = up ? ArrowUpRight : ArrowDownRight;
-  const currency = quote.currency || "USD";
+  const currency = quoteUnit(quote);
 
   return (
     <section className="panel p-4 sm:p-6">

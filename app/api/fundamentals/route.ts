@@ -11,7 +11,7 @@ import { getNews } from "@/lib/providers/news";
 import { computeFearGreed } from "@/lib/finance/fear-greed";
 import { technicalScore, computeTrendBias } from "@/lib/finance/trend-bias";
 import { llmJson } from "@/lib/ai/llm";
-import { formatPrice, formatCompact } from "@/lib/format";
+import { formatPrice, formatCompact, formatPercent, quoteUnit } from "@/lib/format";
 import {
   METRIC, PILLAR_TITLE, BAND_HE, LEAN_HE, recommendationHe,
   fgLabelHe, biasLabelHe, UI, type Lean,
@@ -149,13 +149,13 @@ function buildContext(args: {
       : null;
 
   return {
-    asset: { symbol: args.symbol, name: args.name, assetClass: args.assetClass, currency: args.currency, price: args.price },
+    asset: { symbol: args.symbol, name: args.name, assetClass: args.assetClass, unit: args.currency, priceText: formatPrice(args.price, args.currency) },
     market: {
       marketCapText: has(f.marketCap) ? fmtMoney(f.marketCap, f.currency) : null,
       beta: f.beta,
       dayChangeText: `${args.dayChangePct >= 0 ? "+" : ""}${args.dayChangePct.toFixed(2)}%`,
     },
-    fearGreed: { value: args.fg, label: fgLabelHe(args.fg) },
+    fearGreed: { method: "TickerIO price-based indicator of this instrument, not a poll", value: args.fg, label: fgLabelHe(args.fg) },
     trendBias: { score: args.bias, label: biasLabelHe(args.bias) },
     pillars: degraded ? null : {
       profitability: {
@@ -262,8 +262,9 @@ function overviewFallback(args: {
   marketCapText: string | null;
 }): string {
   if (args.degraded) {
-    const dir = args.dayChangePct >= 0 ? `עלייה של ${args.dayChangePct.toFixed(2)}%` : `ירידה של ${Math.abs(args.dayChangePct).toFixed(2)}%`;
-    return `${args.name} (${args.symbol}) נסחר סביב ${formatPrice(args.price, args.currency)}, ${dir} ביום המסחר. המגמה הטכנית מסומנת כ“${biasLabelHe(args.bias)}” ומדד הפחד והחמדנות עומד על ${args.fg} (${fgLabelHe(args.fg)}). הניתוח מבוסס על נתוני שוק וחדשות בלבד — לנכס מסוג זה אין דוחות כספיים פונדמנטליים.`;
+    const change = formatPercent(args.dayChangePct);
+    const movement = change === "0.00%" ? "כמעט ללא שינוי" : `שינוי של ${change}`;
+    return `${args.name} (${args.symbol}) נסחר סביב ${formatPrice(args.price, args.currency)}, ${movement} לעומת הסגירה הקודמת.`;
   }
   const f = args.f;
   const upTxt =
@@ -376,10 +377,9 @@ function deriveTakeaways(args: {
   bias: number; fg: number; dayChangePct: number; strengths: string[]; risks: string[];
 }): string[] {
   if (args.degraded) {
-    const dir = args.dayChangePct >= 0 ? `+${args.dayChangePct.toFixed(2)}%` : `${args.dayChangePct.toFixed(2)}%`;
     return [
-      `מגמה טכנית “${biasLabelHe(args.bias)}” ומדד פחד/חמדנות ${args.fg} (${fgLabelHe(args.fg)}).`,
-      `שינוי יומי ${dir}. לנכס זה אין דוחות פונדמנטליים — הקריאה מבוססת שוק וחדשות.`,
+      `שינוי לעומת הסגירה הקודמת: ${formatPercent(args.dayChangePct)}.`,
+      `ציון המומנטום והתנודתיות של TickerIO הוא ${args.fg} מתוך 100, לפי היסטוריית המחירים.`,
     ];
   }
   const t: string[] = [];
@@ -501,7 +501,7 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
 
   const ctx = {
     ...buildContext({
-      symbol: q.display, name: q.name, assetClass: r.assetClass, currency: f.currency || q.currency,
+      symbol: q.display, name: q.name, assetClass: r.assetClass, currency: quoteUnit(q),
       price: q.price, fundamentals: f, scores, fg, bias, dayChangePct: q.changePct, degraded,
       news: newsForLlm, composite,
     }),
@@ -533,7 +533,7 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
     pick(llm?.value.overall) ??
     overviewFallback({
       name: q.name, symbol: q.display, degraded, f, compositeWord: composite.word,
-      bias, fg, price: q.price, currency: f.currency || q.currency, dayChangePct: q.changePct,
+      bias, fg, price: q.price, currency: quoteUnit(q), dayChangePct: q.changePct,
       marketCapText: has(f.marketCap) ? fmtMoney(f.marketCap, f.currency) : null,
     });
 
@@ -601,12 +601,12 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
   // Market read for degraded assets (from the quote).
   const marketRead: FundMetric[] = degraded
     ? ([
-        { id: "price", label: UI.previousClose, value: formatPrice(q.previousClose, q.currency), hint: "" },
+        { id: "price", label: UI.previousClose, value: formatPrice(q.previousClose, quoteUnit(q)), hint: "" },
         q.dayLow != null && q.dayHigh != null
-          ? { id: "dayRange", label: UI.dayRange, value: `${formatPrice(q.dayLow, q.currency)} – ${formatPrice(q.dayHigh, q.currency)}`, hint: "" }
+          ? { id: "dayRange", label: UI.dayRange, value: `${formatPrice(q.dayLow, quoteUnit(q))} – ${formatPrice(q.dayHigh, quoteUnit(q))}`, hint: "" }
           : null,
         q.fiftyTwoWeekLow != null && q.fiftyTwoWeekHigh != null
-          ? { id: "w52", label: UI.week52Range, value: `${formatPrice(q.fiftyTwoWeekLow, q.currency)} – ${formatPrice(q.fiftyTwoWeekHigh, q.currency)}`, hint: "" }
+          ? { id: "w52", label: UI.week52Range, value: `${formatPrice(q.fiftyTwoWeekLow, quoteUnit(q))} – ${formatPrice(q.fiftyTwoWeekHigh, quoteUnit(q))}`, hint: "" }
           : null,
         { id: "exchange", label: UI.exchange, value: q.exchange || "—", hint: "" },
       ].filter(Boolean) as FundMetric[])

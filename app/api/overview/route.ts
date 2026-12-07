@@ -19,7 +19,7 @@ async function build(symbolInput: string): Promise<OverviewResponse> {
   const r = resolve(symbolInput);
   const [{ value: q }, { value: candles }] = await Promise.all([quote(symbolInput), dailyCandles(symbolInput)]);
 
-  const tz = r.assetClass === "equity" || r.assetClass === "index" ? q.exchangeTz : "UTC";
+  const tz = r.assetClass !== "crypto" && r.assetClass !== "forex" ? q.exchangeTz : "UTC";
   const rows = computeTimeframes(
     candles.map((c) => ({ t: c.t, o: c.o, c: c.c })),
     q.price,

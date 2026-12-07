@@ -31,6 +31,7 @@ import { SortableWidget } from "./SortableWidget";
 import { DashboardNavigation } from "./DashboardNavigation";
 import { PriceHeader } from "@/components/widgets/PriceHeader";
 import { ChartPanel } from "@/components/widgets/ChartPanel";
+import { quoteUnit } from "@/lib/format";
 import { TimeframePanel } from "@/components/widgets/TimeframePanel";
 import { FearGreedGauge } from "@/components/widgets/FearGreedGauge";
 import { TrendBiasIndicator } from "@/components/widgets/TrendBiasIndicator";
@@ -81,7 +82,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
   const ov = overviewQ.data;
   const widgetNodes: Record<string, ReactNode> = {
-    performance: <TimeframePanel rows={ov?.timeframes.rows} currency={ov?.timeframes.currency} loading={overviewQ.isLoading} />,
+    performance: <TimeframePanel rows={ov?.timeframes.rows} currency={quote ? quoteUnit(quote) : ov?.timeframes.currency} loading={overviewQ.isLoading} />,
     keystats: <KeyStats quote={quote} loading={quoteQ.isLoading} />,
     feargreed: <FearGreedGauge score={ov?.sentiment.score} source={ov?.sentiment.source} loading={overviewQ.isLoading} />,
     trendbias: (

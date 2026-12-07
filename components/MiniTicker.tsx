@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuote } from "@/lib/hooks";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function MiniTicker({ symbol, label }: { symbol: string; label?: string }) {
@@ -38,7 +38,7 @@ export function MiniTicker({ symbol, label }: { symbol: string; label?: string }
           {formatPercent(data.changePct)}
         </span>
       </div>
-      <p className="mt-1 font-mono-num text-base">{formatPrice(data.price, data.currency)}</p>
+      <p className="mt-1 font-mono-num text-base">{formatPrice(data.price, quoteUnit(data))}</p>
     </Link>
   );
 }

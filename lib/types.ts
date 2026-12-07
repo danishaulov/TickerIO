@@ -1,6 +1,6 @@
 /** Shared domain types. Keep pure — no React, no fetch. */
 
-export type AssetClass = "equity" | "crypto" | "forex" | "index";
+export type AssetClass = "equity" | "crypto" | "forex" | "index" | "future";
 
 export interface Quote {
   /** Resolved provider symbol, e.g. "BTC-USD", "AAPL", "EURUSD=X". */

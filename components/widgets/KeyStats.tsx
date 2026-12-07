@@ -1,7 +1,7 @@
 "use client";
 
 import type { QuoteResponse } from "@/lib/api";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, quoteUnit } from "@/lib/format";
 import { UI } from "@/lib/i18n/he";
 import { WidgetCard } from "./WidgetCard";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -53,15 +53,15 @@ export function KeyStats({ quote, loading }: { quote?: QuoteResponse; loading: b
       ) : (
         <>
           <div className="space-y-1">
-            <Row label={UI.previousClose} value={formatPrice(quote.previousClose, quote.currency)} />
+            <Row label={UI.previousClose} value={formatPrice(quote.previousClose, quoteUnit(quote))} />
             {quote.dayLow != null && quote.dayHigh != null && (
               <Row
                 label={UI.dayRange}
-                value={`${formatPrice(quote.dayLow, quote.currency)} – ${formatPrice(quote.dayHigh, quote.currency)}`}
+                value={`${formatPrice(quote.dayLow, quoteUnit(quote))} – ${formatPrice(quote.dayHigh, quoteUnit(quote))}`}
               />
             )}
             <Row label={UI.exchange} value={quote.exchange || "—"} />
-            <Row label={UI.currency} value={quote.currency} />
+            <Row label={quote.assetClass === "index" ? "יחידת מדידה" : UI.currency} value={quoteUnit(quote)} />
           </div>
 
           {quote.fiftyTwoWeekLow != null && quote.fiftyTwoWeekHigh != null && (
@@ -73,7 +73,7 @@ export function KeyStats({ quote, loading }: { quote?: QuoteResponse; loading: b
                 lo={quote.fiftyTwoWeekLow}
                 hi={quote.fiftyTwoWeekHigh}
                 value={quote.price}
-                currency={quote.currency}
+                currency={quoteUnit(quote)}
               />
             </div>
           )}

@@ -6,7 +6,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useBatchQuotes } from "@/lib/hooks";
 import { MOVERS_UNIVERSE } from "@/lib/markets/leaders";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DURATION, EASE, staggerContainer } from "@/lib/motion";
 import type { MiniQuote } from "@/lib/types";
@@ -45,7 +45,7 @@ function MoverRow({ q, rank, reduce, maxAbs }: { q: MiniQuote; rank: number; red
         <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "var(--fg-muted)" }}>
           {q.name}
         </span>
-        <span className="shrink-0 font-mono-num text-sm">{formatPrice(q.price, q.currency)}</span>
+        <span className="shrink-0 font-mono-num text-sm">{formatPrice(q.price, quoteUnit(q))}</span>
         <span className="w-20 shrink-0 text-end font-mono-num text-sm font-semibold" style={{ color }}>
           {formatPercent(q.changePct)}
         </span>

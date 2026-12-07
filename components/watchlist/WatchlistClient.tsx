@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Star, X, Plus, RefreshCw, Download, Scale, Search, LayoutGrid, List, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { fetchQuote, fetchCandles } from "@/lib/api";
-import { formatPrice, formatPercent, direction } from "@/lib/format";
+import { formatPrice, formatPercent, direction, quoteUnit } from "@/lib/format";
 import { useWatchlist } from "@/store/useWatchlist";
 import { useHydrated } from "@/lib/use-hydrated";
 import { WATCHLIST_LIMIT, COMPARE_LIMIT } from "@/lib/symbol-list";
@@ -192,7 +192,7 @@ export function WatchlistClient() {
               {q ? <>
                 <div className={view === "list" ? "min-w-0 flex-1" : ""}>
                   <p className="truncate text-xs text-[var(--fg-muted)]">{q.name}</p>
-                  <Link href={`/${encodeURIComponent(symbol)}`} className="mt-2 block font-mono-num text-2xl font-semibold">{formatPrice(q.price, q.currency)}</Link>
+                  <Link href={`/${encodeURIComponent(symbol)}`} className="mt-2 block font-mono-num text-2xl font-semibold">{formatPrice(q.price, quoteUnit(q))}</Link>
                   <div className="mt-1 flex items-center gap-1" style={{ color }}>
                     {tone === "up" ? <ArrowUpRight size={14} /> : tone === "down" ? <ArrowDownRight size={14} /> : null}
                     <span className="font-mono-num text-sm font-semibold">{formatPercent(q.changePct)}</span>

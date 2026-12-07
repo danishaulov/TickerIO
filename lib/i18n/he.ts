@@ -245,7 +245,7 @@ export function biasLabelHe(bias: number): string {
 
 /** Asset class → Hebrew tag. */
 export function assetClassHe(c: string): string {
-  return { equity: "מניה", crypto: "קריפטו", forex: "מט“ח", index: "מדד" }[c] ?? c;
+  return { equity: "מניה", crypto: "קריפטו", forex: "מט“ח", index: "מדד", future: "חוזה עתידי" }[c] ?? c;
 }
 
 /** Anchored timeframe row label → Hebrew (falls back to the original). */
