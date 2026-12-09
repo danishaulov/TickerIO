@@ -116,7 +116,7 @@ export function MarketFront() {
           <p>מדדים, מניות, קריפטו וסחורות. כלים וחדשות בעברית למי שרוצה להבין מה זז בשוק.</p>
           <TickerSearch size="lg" showShortcuts={false} />
           <div className="front-intro-links">
-            <a href="#news"><Newspaper size={18} /> חדשות השוק <ChevronDown size={15} /></a>
+            <a href="#news"><Newspaper size={18} /> מאמרים <ChevronDown size={15} /></a>
             <Link href="/markets"><ChartNoAxesCombined size={18} /> כל השווקים <ArrowDownLeft size={15} /></Link>
           </div>
         </div>
@@ -170,8 +170,8 @@ export function MarketFront() {
       </section>
 
       <div className="front-editorial">
-        <section id="news" aria-label="חדשות השוק" className="front-news">
-          <div className="front-section-heading"><h2>חדשות השוק</h2><span><bdi>{active.name}</bdi></span></div>
+        <section id="news" aria-labelledby="front-articles-title" className="front-news">
+          <div className="front-section-heading"><h2 id="front-articles-title">מאמרים</h2><span><bdi>{active.name}</bdi></span></div>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={active.code} className="front-articles" initial={reduced ? false : {opacity:0,x:8}} animate={{opacity:1,x:0}}
               exit={reduced ? undefined : {opacity:0,x:-8}} transition={{duration:.17}}>
@@ -182,7 +182,7 @@ export function MarketFront() {
                 </li>)}</ul> : <p className="front-loading">{news.isError ? "לא הצלחנו לטעון את החדשות." : "אין כרגע כותרות זמינות בעברית לנכס הזה."}</p>}
             </motion.div>
           </AnimatePresence>
-          <Link href={detail + "#news"} className="front-text-link">כל הידיעות וההסברים <ArrowLeft size={16} /></Link>
+          <Link href={detail + "#news"} className="front-text-link">כל המאמרים וההסברים <ArrowLeft size={16} /></Link>
         </section>
         <MoversStrip />
       </div>
