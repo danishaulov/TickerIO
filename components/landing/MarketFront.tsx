@@ -24,6 +24,12 @@ const markets = [
   { code:"GC", symbol:"GC=F", name:"זהב", unit:"דולר לאונקיה", kind:"חוזה עתידי" },
   { code:"WTI", symbol:"CL=F", name:"נפט WTI", unit:"דולר לחבית", kind:"חוזה עתידי" },
   { code:"EUR/USD", symbol:"EURUSD", name:"אירו–דולר", unit:"דולר לאירו", kind:"מט״ח" },
+  { code:"SI", symbol:"SI=F", name:"כסף", unit:"דולר לאונקיה", kind:"חוזה עתידי" },
+  { code:"GOOGL", symbol:"GOOGL", name:"אלפאבית (גוגל)", unit:"דולר למניה", kind:"מניה" },
+  { code:"TSLA", symbol:"TSLA", name:"טסלה", unit:"דולר למניה", kind:"מניה" },
+  { code:"AMZN", symbol:"AMZN", name:"אמזון", unit:"דולר למניה", kind:"מניה" },
+  { code:"JPM", symbol:"JPM", name:"ג׳יי פי מורגן", unit:"דולר למניה", kind:"מניה" },
+  { code:"JNJ", symbol:"JNJ", name:"ג׳ונסון אנד ג׳ונסון", unit:"דולר למניה", kind:"מניה" },
 ] as const;
 const batchSymbols = markets.map(({ symbol }) => normalizeSymbol(symbol));
 const ranges = [{ key:"1mo", label:"חודש" }, { key:"3mo", label:"3 חודשים" }, { key:"1y", label:"שנה" }] as const;

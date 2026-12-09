@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import type { AssetClass } from "@/lib/types";
 import { TradingViewChart } from "@/components/chart/TradingViewChart";
+import { MyTickerChart } from "@/components/chart/MyTickerChart";
 
 const layouts = {
   price: { name: "מחיר ונפח", studies: [] },
@@ -17,6 +18,7 @@ export function ChartPanel({ symbol, display, assetClass }: { symbol: string; di
   const toggle = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [layout, setLayout] = useState<Layout>("price");
+  const [engine, setEngine] = useState<"myticker" | "tradingview">("myticker");
 
   useEffect(() => {
     const sync = () => setExpanded(document.fullscreenElement === panel.current?.parentElement || !!panel.current?.matches(":modal"));
@@ -57,18 +59,24 @@ export function ChartPanel({ symbol, display, assetClass }: { symbol: string; di
 
   return <div className="chart-shell">
     <dialog ref={panel} open role={expanded ? "dialog" : "region"} aria-label={`גרף מחיר ${display}`}
-      className="chart-panel" onCancel={event => { event.preventDefault(); closeModal(); }}>
+      className="chart-panel" data-native={engine === "myticker" ? "" : undefined}
+      onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); closeModal(); } }}>
       <div className="chart-toolbar">
         <strong>גרף מחיר <bdi>{display}</bdi></strong>
-        <label>תצוגה <select value={layout} onChange={event => setLayout(event.target.value as Layout)}>
-          {(Object.keys(layouts) as Layout[]).map(key => <option key={key} value={key}>{layouts[key].name}</option>)}
+        <label>תצוגת גרף <select value={engine} onChange={event => setEngine(event.target.value as typeof engine)}>
+          <option value="myticker">MyTicker</option><option value="tradingview">TradingView</option>
         </select></label>
+        {engine === "tradingview" && <label>תצוגה <select value={layout} onChange={event => setLayout(event.target.value as Layout)}>
+          {(Object.keys(layouts) as Layout[]).map(key => <option key={key} value={key}>{layouts[key].name}</option>)}
+        </select></label>}
         <button type="button" ref={toggle} onClick={changeSize} aria-pressed={expanded}>
           {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}{expanded ? "חזרה לעמוד" : "מסך מלא"}
         </button>
       </div>
-      <div dir="ltr" className="min-h-0 flex-1"><TradingViewChart symbol={symbol} display={display} assetClass={assetClass} studies={layouts[layout].studies} /></div>
-      <p className="chart-note">שעון ישראל · כלי ציור ואינדיקטורים נוספים בסרגל הגרף. החלפת תצוגה טוענת גרף חדש.</p>
+      {engine === "myticker" ? <div className="min-h-0 flex-1"><MyTickerChart key={symbol} symbol={symbol} /></div> : <>
+        <div dir="ltr" className="min-h-0 flex-1"><TradingViewChart symbol={symbol} display={display} assetClass={assetClass} studies={layouts[layout].studies} /></div>
+        <p className="chart-note">שמירה לפי טיקר זמינה בתצוגת MyTicker.</p>
+      </>}
     </dialog>
   </div>;
 }
