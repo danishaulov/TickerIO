@@ -3,8 +3,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { ScreenerClient } from "@/components/screen/ScreenerClient";
 
 export const metadata: Metadata = {
-  title: "סקרינר פונדמנטלי — TickerIO",
-  description: "דירוג מניות מובילות לפי רווחיות, הערכת שווי ותזרים — מנוע הניתוח של TickerIO.",
+  title: "סקרינר פונדמנטלי — MyTicker",
+  description: "דירוג מניות מובילות לפי רווחיות, הערכת שווי ותזרים — מנוע הניתוח של MyTicker.",
 };
 
 export default function ScreenPage() {

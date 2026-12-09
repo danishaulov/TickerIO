@@ -330,11 +330,122 @@ body {
 .chart-note { padding: .4rem .8rem; color: var(--fg-muted); font-size: .8rem; }
 
 
-.site-glyph { background:linear-gradient(145deg,#e27651,#a33929 76%); box-shadow:inset 0 1px 0 #ffb29085; }
 .site-masthead { border-block-end-color:var(--border-strong); }
-.site-mobile-nav { background:var(--bg-elev); animation:nav-unfold .22s ease-out both; transform-origin:top; }
+.site-tablet-nav { background:var(--bg-elev); animation:nav-unfold .22s ease-out both; transform-origin:top; }
 @keyframes nav-unfold { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
 .asset-price-header { background:linear-gradient(100deg,var(--panel),color-mix(in srgb,var(--panel) 93%,var(--accent))); border-inline-start:3px solid var(--accent); }
 .asset-navigation { padding:7px 9px; border:1px solid var(--border); background:var(--bg-elev); border-radius:var(--radius-sm); }
 .asset-navigation nav a:hover { background:var(--panel-2); color:var(--accent); }
-@media (prefers-reduced-motion: reduce) { .site-mobile-nav { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .site-tablet-nav { animation:none; } }
+
+
+.site-skip {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(6px + env(safe-area-inset-top));
+  inset-inline-start: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--accent);
+  transform: translateY(calc(-100% - 20px - env(safe-area-inset-top)));
+}
+.site-skip:focus { transform: none; }
+
+@media (max-width: 639px) {
+  :root { --mobile-dock-height: calc(60px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-block-end: var(--mobile-dock-height); }
+  body {
+    padding-block-end: var(--mobile-dock-height);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .site-masthead { padding-block-start: env(safe-area-inset-top); }
+
+  .mobile-icon-button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--fg);
+    background: var(--panel);
+  }
+
+  .mobile-dock {
+    position: fixed;
+    z-index: 45;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-height: var(--mobile-dock-height);
+    padding: 4px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    border-block-start: 1px solid var(--border-strong);
+    background: var(--panel);
+  }
+
+  .mobile-dock :is(a, button) {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 48px;
+    border-radius: var(--radius-sm);
+    color: var(--fg-muted);
+    font-size: .76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mobile-dock [aria-current="page"],
+  .mobile-sheet-links [aria-current="page"] {
+    color: var(--accent);
+    background: var(--panel-2);
+  }
+
+  .mobile-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    margin: 0;
+    padding: 14px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    background: var(--panel);
+    color: var(--fg);
+    overflow: auto;
+  }
+
+  .mobile-sheet::backdrop { background: #0b191db3; }
+  .mobile-sheet-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-block-start: 12px;
+  }
+  .mobile-sheet-links a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-weight: 650;
+  }
+
+  .chart-shell:not(:fullscreen) .chart-panel:not(:modal) { height: clamp(360px, 58svh, 490px); }
+  .chart-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .chart-toolbar strong { grid-column: 1 / -1; }
+  .chart-toolbar label { min-width: 0; }
+  .chart-toolbar select { min-width: 0; max-width: 100%; min-height: 44px; }
+  .chart-toolbar button { min-height: 44px; }
+  .chart-note { font-size: .74rem; }
+}

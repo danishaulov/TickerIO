@@ -33,7 +33,7 @@ function fold(line: string) {
 export function calendarFile(event: WatchEvent, reminderMinutes: number, now = Date.now()) {
   const start = event.allDay ? "DTSTART;VALUE=DATE:" + event.at.replaceAll("-","") : "DTSTART:" + utc(event.at);
   return [
-    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//TickerIO//Watchlist Events//HE","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MyTicker//Watchlist Events//HE","CALSCALE:GREGORIAN","BEGIN:VEVENT",
     "UID:"+escapeText(event.id)+"@ticker-io.vercel.app","DTSTAMP:"+utc(now),start,
     "SUMMARY:"+escapeText(event.title + (event.estimate ? " (משוער)" : "")),
     "DESCRIPTION:"+escapeText(event.source + "\n" + event.href),"URL:"+event.href,

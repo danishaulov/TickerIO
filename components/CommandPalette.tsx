@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { Search, Star, CornerDownLeft, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import type { SearchHit } from "@/lib/api";
 
 export function CommandPalette() {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -87,11 +88,11 @@ export function CommandPalette() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]"
+          className="fixed inset-0 z-[100] flex items-start justify-center px-3 pt-[max(12px,env(safe-area-inset-top))] sm:px-4 sm:pt-[12vh]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          transition={{ duration: reduced ? 0 : 0.15 }}
         >
           <div
             className="absolute inset-0"
@@ -113,10 +114,10 @@ export function CommandPalette() {
               else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
             }}
             className="panel relative z-10 w-full max-w-xl overflow-hidden p-0"
-            initial={{ opacity: 0, y: -12, scale: 0.98 }}
+            initial={reduced ? false : { opacity: 0, y: -12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex items-center gap-3 border-b border-[var(--border)] px-4">
               <Search size={18} style={{ color: "var(--fg-dim)" }} />
@@ -129,18 +130,19 @@ export function CommandPalette() {
                   setActive(0);
                 }}
                 onKeyDown={onKeyDown}
-                placeholder="קפיצה לכל טיקר — AAPL, BTC, EURUSD…"
+                placeholder="חיפוש חברה או סימול…"
+                enterKeyHint="search"
                 spellCheck={false}
                 autoComplete="off"
                 className="w-full bg-transparent py-4 text-base outline-none placeholder:text-[var(--fg-dim)]"
               />
-              <button onClick={close} aria-label="סגור חיפוש" className="p-2"><X size={17} /></button>
-              <kbd aria-hidden="true" className="rounded border px-1.5 py-0.5 text-[10px] text-[var(--fg-dim)]" style={{ borderColor: "var(--border-strong)" }}>
+              <button onClick={close} aria-label="סגור חיפוש" className="grid h-11 w-11 shrink-0 place-items-center"><X size={17} /></button>
+              <kbd aria-hidden="true" className="hidden rounded border px-1.5 sm:inline py-0.5 text-[10px] text-[var(--fg-dim)]" style={{ borderColor: "var(--border-strong)" }}>
                 ESC
               </kbd>
             </div>
 
-            <ul className="max-h-[50vh] overflow-y-auto p-1.5">
+            <ul className="max-h-[46dvh] overflow-y-auto overscroll-contain p-1.5">
               {rows.length === 0 ? (
                 <li className="px-3 py-6 text-center text-sm" style={{ color: "var(--fg-dim)" }}>
                   {query ? "אין התאמות — הקש Enter כדי לנסות בכל זאת." : "הקלד כדי לחפש בשווקים."}
@@ -159,7 +161,7 @@ export function CommandPalette() {
                         tabIndex={-1}
                         onMouseEnter={() => setActive(i)}
                         onClick={() => go(r.symbol)}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start"
+                        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start"
                         style={{ background: i === active ? "var(--panel-2)" : "transparent" }}
                       >
                         {r.section === "רשימת מעקב" ? (

@@ -19,7 +19,7 @@ function downloadReminder(event: WatchEvent, lead: number) {
   const file = new Blob([calendarFile(event,lead)],{type:"text/calendar;charset=utf-8"});
   const href = URL.createObjectURL(file);
   const link = document.createElement("a");
-  link.download = "tickerio-event.ics";
+  link.download = "myticker-event.ics";
   link.href = href;
   document.body.append(link);
   link.click();
@@ -52,7 +52,7 @@ export function WatchCalendar() {
     groups.set(key,[...(groups.get(key) ?? []),item]);
   }
 
-  return <main id="main-content" className="watch-calendar">
+  return <main id="main-content" tabIndex={-1} className="watch-calendar">
     <div className="calendar-hero">
       <CalendarDays size={27} className="text-[var(--accent)]" />
       <h1>יומן שוק</h1>

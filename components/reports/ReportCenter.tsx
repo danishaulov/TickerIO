@@ -70,7 +70,7 @@ export function ReportCenter({ initialScope }: { initialScope: Scope }) {
   }
 
   return (
-    <main id="main-content" className="reports-center">
+    <main id="main-content" tabIndex={-1} className="reports-center">
       <header className="reports-intro">
         <div>
           <h1>מרכז דיווחים</h1>

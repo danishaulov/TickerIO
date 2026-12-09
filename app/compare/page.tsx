@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { CompareClient } from "@/components/compare/CompareClient";
 
 export const metadata: Metadata = {
-  title: "השוואה — TickerIO",
+  title: "השוואה — MyTicker",
   description: "השוואת ביצועים מנורמלים בין מניות, קריפטו ומט\"ח.",
 };
 

@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const sentiment = Math.round((fg.score - 50) * 2);
     const result = computeTrendBias(technical, sentiment);
 
-    return NextResponse.json({ ...result, source: "TickerIO engine", asOf: new Date().toISOString() });
+    return NextResponse.json({ ...result, source: "MyTicker engine", asOf: new Date().toISOString() });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "failed";
     return NextResponse.json({ error: msg }, { status: 502 });

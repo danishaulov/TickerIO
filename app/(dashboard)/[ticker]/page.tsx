@@ -9,7 +9,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { ticker } = await params;
   const symbol = decodeURIComponent(ticker).toUpperCase();
-  return { title: `${symbol} — ניתוח פונדמנטלי | TickerIO` };
+  return { title: `${symbol} — ניתוח פונדמנטלי | MyTicker` };
 }
 
 export default async function DashboardPage({

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "TickerIO dashboard";
+export const alt = "MyTicker dashboard";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -32,7 +32,7 @@ export default async function Image({ params }: { params: Promise<{ ticker: stri
               background: "linear-gradient(135deg, #4f8cff, #7c5cff)",
             }}
           />
-          <div style={{ fontSize: 34, fontWeight: 700 }}>TickerIO</div>
+          <div style={{ fontSize: 34, fontWeight: 700 }}>MyTicker</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

@@ -25,7 +25,7 @@ export function MarketsClient() {
   const reduce = useReducedMotion();
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
       <div className="mb-5">
         <h1 className="font-display text-2xl font-bold tracking-tight">מובילי השוק</h1>
         <p className="text-sm text-[var(--fg-muted)]">

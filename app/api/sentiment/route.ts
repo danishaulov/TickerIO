@@ -15,14 +15,14 @@ export async function GET(req: NextRequest) {
     const composite = computeFearGreed(candles);
 
     let score = composite.score;
-    let source = "TickerIO composite";
+    let source = "MyTicker composite";
 
     // For crypto, blend Alternative.me's industry index (best-effort).
     if (resolved.assetClass === "crypto") {
       try {
         const { value: ext } = await cached("fng:crypto", 3600, getCryptoFng);
         score = Math.round(composite.score * 0.5 + ext.score * 0.5);
-        source = "Alternative.me + TickerIO composite";
+        source = "Alternative.me + MyTicker composite";
       } catch {
         /* fall back to composite only */
       }

@@ -30,12 +30,12 @@ async function build(symbolInput: string): Promise<OverviewResponse> {
 
   const fg = computeFearGreed(candles);
   let fgScore = fg.score;
-  let fgSource = "TickerIO composite";
+  let fgSource = "MyTicker composite";
   if (r.assetClass === "crypto") {
     try {
       const { value: ext } = await cached("fng:crypto", 3600, getCryptoFng);
       fgScore = Math.round(fg.score * 0.5 + ext.score * 0.5);
-      fgSource = "Alternative.me + TickerIO";
+      fgSource = "Alternative.me + MyTicker";
     } catch {
       /* price-action only */
     }
@@ -46,7 +46,7 @@ async function build(symbolInput: string): Promise<OverviewResponse> {
   return {
     timeframes: { rows, currency: q.currency, tz, source: "Yahoo Finance" },
     sentiment: { score: fgScore, label: fgLabel(fgScore), breakdown: fg, source: fgSource },
-    trendBias: { ...bias, source: "TickerIO engine" },
+    trendBias: { ...bias, source: "MyTicker engine" },
     asOf: new Date().toISOString(),
   };
 }

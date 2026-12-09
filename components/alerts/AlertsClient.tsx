@@ -30,15 +30,15 @@ export function AlertsClient() {
     } catch { setMessage("הדפדפן אינו תומך בהתראות שולחן עבודה. ההיסטוריה באתר תמשיך לפעול."); }
   }
 
-  if (!mounted) return <main className="mx-auto w-full max-w-[1000px] px-4 py-8"><Skeleton className="h-8 w-48" /></main>;
-  return <main className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-6">
+  if (!mounted) return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1000px] px-4 py-8"><Skeleton className="h-8 w-48" /></main>;
+  return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="font-display flex items-center gap-3 text-3xl font-extrabold"><Bell className="text-[var(--accent)]" size={25} />התראות מחיר</h1><p className="mt-2 text-sm text-[var(--fg-muted)]">בחרו מחיר יעד. תפסו את הרגע.</p></div>
       <Link href="/watchlist" className="control">לרשימת המעקב</Link>
     </div>
     <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border bg-[var(--panel)] p-4">
       <BellRing className="text-[var(--warn)]" size={20} />
-      <div className="min-w-[200px] flex-1"><p className="text-sm font-semibold">{currentPermission === "granted" ? "התראות שולחן העבודה פעילות" : "ההתראות וההיסטוריה זמינות בתוך האתר"}</p><p className="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">המעקב פועל כל עוד TickerIO פתוח, עם מחירים עדכניים. כל התראה מופעלת פעם אחת.</p></div>
+      <div className="min-w-[200px] flex-1"><p className="text-sm font-semibold">{currentPermission === "granted" ? "התראות שולחן העבודה פעילות" : "ההתראות וההיסטוריה זמינות בתוך האתר"}</p><p className="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">המעקב פועל כל עוד MyTicker פתוח, עם מחירים עדכניים. כל התראה מופעלת פעם אחת.</p></div>
       {available && currentPermission === "default" && <button onClick={enableNotifications} className="control w-full sm:w-auto">הפעל התראות שולחן עבודה</button>}
       {currentPermission === "denied" && <p className="text-xs text-[var(--fg-muted)]">התראות שולחן עבודה חסומות בהגדרות הדפדפן.</p>}
     </div>

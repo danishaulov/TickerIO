@@ -80,7 +80,7 @@ export function WatchlistClient() {
     setRefreshing(false);
   }
   function exportQuotes() {
-    downloadCsv("tickerio-watchlist.csv", [
+    downloadCsv("myticker-watchlist.csv", [
       ["סימול", "שם", "סוג נכס", "מטבע", "מחיר", "שינוי", "שינוי באחוזים", "זמן הציטוט", "מצב הנתונים"],
       ...rows.map(({ symbol, quote }) => {
         const q = quote.data;
@@ -89,10 +89,10 @@ export function WatchlistClient() {
     ]);
   }
 
-  if (!mounted) return <main className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6"><Skeleton className="h-8 w-40" /></main>;
+  if (!mounted) return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6"><Skeleton className="h-8 w-40" /></main>;
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">

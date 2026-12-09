@@ -16,7 +16,7 @@ const submission = z.object({ filings: z.object({ recent: filingsSchema }) });
 const commonFilers: Record<string, number> = {
   AAPL: 320193, MSFT: 789019, NVDA: 1045810, TSLA: 1318605, AMZN: 1018724, META: 1326801, GOOG: 1652044, GOOGL: 1652044,
 };
-const headers = { "User-Agent": process.env.SEC_USER_AGENT || "TickerIO Research https://ticker-io.vercel.app" };
+const headers = { "User-Agent": process.env.SEC_USER_AGENT || "MyTicker Research https://ticker-io.vercel.app" };
 export const secRequest = { headers };
 
 const forms: Record<string, {kind: ReportKind; title: string}> = {

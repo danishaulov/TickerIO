@@ -13,7 +13,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 function notify(alert: TriggeredAlert) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
-    new Notification(`TickerIO · ${alert.symbol}`, {
+    new Notification(`MyTicker · ${alert.symbol}`, {
       body: `המחיר ${alert.op === "above" ? "עלה מעל" : "ירד מתחת"} ${formatPrice(alert.price, alert.currency)}. מחיר נוכחי: ${formatPrice(alert.actualPrice, alert.currency)}.`,
       tag: alert.id,
     });

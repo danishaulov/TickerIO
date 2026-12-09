@@ -5,15 +5,16 @@ import { Providers } from "./providers";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SiteBackground } from "@/components/SiteBackground";
 import { AlertWatcher } from "@/components/AlertWatcher";
+import { MobileNavigation } from "@/components/MobileNavigation";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ticker-io.vercel.app"),
-  title: "TickerIO | שווקים, חדשות וגרפים בעברית",
+  title: "MyTicker | שווקים, חדשות וגרפים בעברית",
   description:
     "הקלד טיקר וקבל ניתוח מלא בעברית: דוחות, הערכת שווי, תזרים, מגמות רב-שנתיות, שווי הוגן, ניתוח חדשות וגרף חי — למניות, קריפטו ומט\"ח.",
-  applicationName: "TickerIO",
+  applicationName: "MyTicker",
   openGraph: {
-    title: "TickerIO",
+    title: "MyTicker",
     description: "ניתוח פונדמנטלי בעברית לכל נייר ערך — דוחות, שווי הוגן, מגמות וחדשות.",
     type: "website",
     locale: "he_IL",
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#fcf8f2",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -47,6 +49,7 @@ export default function RootLayout({
         <SiteBackground />
         <Providers>
           {children}
+          <MobileNavigation />
           <CommandPalette />
           <AlertWatcher />
         </Providers>

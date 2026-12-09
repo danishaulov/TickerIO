@@ -58,7 +58,7 @@ export function CompareClient() {
   }
   function exportComparison() {
     const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
-    downloadCsv(`tickerio-compare-${period}.csv`, [
+    downloadCsv(`myticker-compare-${period}.csv`, [
       ["Date (UTC)", ...series.map((s) => `${s.symbol} return %`)],
       ...dates.map((t) => [new Date(t).toISOString().slice(0, 10), ...series.map((s) => s.points.find((p) => p.t === t)?.value)]),
     ]);
@@ -68,7 +68,7 @@ export function CompareClient() {
     return <span className="font-mono-num" style={{ color: direction(value) === "up" ? "var(--up)" : direction(value) === "down" ? "var(--down)" : "var(--fg-muted)" }}>{formatPercent(value)}</span>;
   }
 
-  return <main className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6">
+  return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6">
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="font-display text-3xl font-extrabold">השוואת ביצועים</h1><p className="mt-2 text-sm text-[var(--fg-muted)]">מניות, קריפטו ומדדים על אותו ציר זמן. התחלה משותפת, תמונה ברורה.</p></div>
       <div className="flex flex-wrap gap-2">

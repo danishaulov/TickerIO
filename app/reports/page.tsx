@@ -4,7 +4,7 @@ import { ReportCenter } from "@/components/reports/ReportCenter";
 import "./reports.css";
 
 export const metadata: Metadata = {
-  title: "מרכז דיווחים | TickerIO",
+  title: "מרכז דיווחים | MyTicker",
   description: "דוחות תקופתיים והודעות תוצאות מה־SEC, עם סינון לפי סוג הדיווח ורשימת המעקב.",
 };
 

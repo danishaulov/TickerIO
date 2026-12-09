@@ -47,11 +47,11 @@ export function ScreenerClient() {
     else { setSortKey(key); setAscending(key === "pe"); }
   }
   function reset() { setSearch(""); setPreset("all"); setMinComposite(0); }
-  return <main className="mx-auto w-full max-w-[1300px] px-4 py-8 sm:px-6">
+  return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1300px] px-4 py-8 sm:px-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="font-display text-3xl font-extrabold">סקרינר פונדמנטלי</h1><p className="mt-2 text-sm text-[var(--fg-muted)]">מצאו את המניות שמתאימות למחקר שלכם. סננו, מיינו והוסיפו למעקב.</p></div>
       <div className="flex gap-2">
-        <button disabled={!rows.length} className="control inline-flex items-center gap-2" onClick={() => downloadCsv("tickerio-screener.csv", [["Symbol", ...COLS.map((c) => c.key)], ...rows.map((r) => [r.symbol, ...COLS.map((c) => r[c.key])])])}><Download size={15} />ייצוא CSV</button>
+        <button disabled={!rows.length} className="control inline-flex items-center gap-2" onClick={() => downloadCsv("myticker-screener.csv", [["Symbol", ...COLS.map((c) => c.key)], ...rows.map((r) => [r.symbol, ...COLS.map((c) => r[c.key])])])}><Download size={15} />ייצוא CSV</button>
         <button onClick={() => query.refetch()} disabled={query.isFetching} aria-label="רענן סקרינר" className="control"><RefreshCw size={16} className={query.isFetching ? "animate-spin motion-reduce:animate-none" : ""} /></button>
       </div>
     </div>
