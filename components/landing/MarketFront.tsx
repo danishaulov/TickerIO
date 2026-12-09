@@ -7,18 +7,25 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/r
 import { TickerSearch } from "@/components/TickerSearch";
 import { useBatchQuotes, useCandles, useNews } from "@/lib/hooks";
 import { formatPercent } from "@/lib/format";
+import { normalizeSymbol } from "@/lib/symbol-list";
 import type { Candle } from "@/lib/types";
 import { MoversStrip } from "./MoversStrip";
 
 const markets = [
   { code:"SPX", symbol:"^GSPC", name:"S&P 500", unit:"נקודות", kind:"מדד מניות" },
+  { code:"IXIC", symbol:"^IXIC", name:"נאסד״ק קומפוזיט", unit:"נקודות", kind:"מדד מניות" },
+  { code:"DJI", symbol:"^DJI", name:"דאו ג׳ונס", unit:"נקודות", kind:"מדד מניות" },
   { code:"TA125", symbol:"^TA125.TA", name:"ת״א־125", unit:"נקודות", kind:"מדד מניות" },
   { code:"BTC", symbol:"BTC", name:"ביטקוין", unit:"דולר", kind:"קריפטו" },
-  { code:"EUR/USD", symbol:"EURUSD", name:"אירו–דולר", unit:"דולר לאירו", kind:"מט״ח" },
+  { code:"ETH", symbol:"ETH", name:"איתריום", unit:"דולר", kind:"קריפטו" },
+  { code:"NVDA", symbol:"NVDA", name:"אנבידיה", unit:"דולר למניה", kind:"מניה" },
+  { code:"AAPL", symbol:"AAPL", name:"אפל", unit:"דולר למניה", kind:"מניה" },
+  { code:"MSFT", symbol:"MSFT", name:"מיקרוסופט", unit:"דולר למניה", kind:"מניה" },
   { code:"GC", symbol:"GC=F", name:"זהב", unit:"דולר לאונקיה", kind:"חוזה עתידי" },
   { code:"WTI", symbol:"CL=F", name:"נפט WTI", unit:"דולר לחבית", kind:"חוזה עתידי" },
+  { code:"EUR/USD", symbol:"EURUSD", name:"אירו–דולר", unit:"דולר לאירו", kind:"מט״ח" },
 ] as const;
-const batchSymbols = ["^GSPC", "^TA125.TA", "BTC-USD", "EURUSD=X", "GC=F", "CL=F"];
+const batchSymbols = markets.map(({ symbol }) => normalizeSymbol(symbol));
 const ranges = [{ key:"1mo", label:"חודש" }, { key:"3mo", label:"3 חודשים" }, { key:"1y", label:"שנה" }] as const;
 const dateFormat = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", timeZone:"Asia/Jerusalem" });
 const newsTime = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Jerusalem" });
@@ -149,8 +156,8 @@ export function MarketFront() {
         </section>
       </div>
 
-      <section className="front-benchmarks" aria-label="בחירת נכס לתצוגה">
-        <div className="front-strip-heading"><h2>מדדים ונכסים</h2><span>{quotes.data?.stale ? "נתונים שמורים" : "שינוי לעומת הסגירה הקודמת"}</span></div>
+      <section id="market-assets" className="front-benchmarks" aria-labelledby="front-assets-title">
+        <div className="front-strip-heading"><h2 id="front-assets-title">מדדים ונכסים</h2><span>{quotes.data?.stale ? "נתונים שמורים" : "שינוי לעומת הסגירה הקודמת"}</span></div>
         <div className="front-selection">
           <LayoutGroup id="front-selection">
             {markets.map((asset, index) => {
