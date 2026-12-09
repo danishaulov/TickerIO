@@ -58,6 +58,7 @@ export function WatchCalendar() {
       <h1>יומן שוק</h1>
       <p>דוחות חברות, החלטות ריבית ודוחות מלאי לפי שעון ישראל.</p>
       <Link className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline" href="/watchlist"><Star size={15}/> רשימת המעקב שלי</Link>
+      <Link className="ms-4 text-sm font-semibold text-[var(--accent)] hover:underline" href="/reports">לדיווחים שכבר פורסמו</Link>
     </div>
     <div className="calendar-actions">
       <div role="group" aria-label="אירועים לפי רשימת המעקב" className="flex flex-wrap gap-1">

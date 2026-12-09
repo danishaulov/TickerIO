@@ -1,0 +1,151 @@
+.reports-center {
+  width: min(100% - 32px, 1080px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vw, 52px) 56px;
+}
+
+.reports-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  border-block-end: 1px solid var(--border-strong);
+  padding-block-end: 22px;
+}
+
+.reports-intro h1 {
+  font-size: clamp(2.5rem, 6vw, 4.2rem);
+  line-height: 1.1;
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+
+.reports-intro p {
+  color: var(--fg-muted);
+  margin-block-start: 8px;
+}
+
+.filing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 16px;
+  border-block-end: 1px solid var(--border);
+}
+
+.filing-toolbar button,
+.filing-toolbar select {
+  cursor: pointer;
+}
+
+.filing-day {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 20px;
+  border-block-end: 1px solid var(--border);
+}
+
+.filing-day h2 {
+  margin-block-start: 8px;
+  font-weight: 780;
+  font-size: .95rem;
+}
+
+.filing-day ul {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.filing-entry {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) max-content;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+}
+
+.filing-entry + .filing-entry {
+  border-block-start: 1px solid var(--border);
+}
+
+.filing-form {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-height: 58px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--accent);
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.filing-company,
+.filing-company a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+.filing-company a {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.filing-company a:hover {
+  text-decoration: underline;
+}
+
+.filing-name {
+  font-size: 1.05rem;
+  font-weight: 710;
+}
+
+.filing-period {
+  font-size: .84rem;
+  color: var(--fg-muted);
+}
+
+.filing-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+}
+
+.filing-message {
+  color: var(--fg-muted);
+  margin-block-start: 18px;
+}
+
+.filing-message a,
+.filing-message button {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .filing-day {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .filing-day h2 {
+    margin-block-start: 0;
+  }
+
+  .filing-entry {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .filing-source {
+    grid-column: 2;
+  }
+}
