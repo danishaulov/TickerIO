@@ -13,6 +13,8 @@ const israel = "Asia/Jerusalem";
 const boiSchedule = "https://www.boi.org.il/bank-of-israel/2027-2028-interest-rate-dates/";
 const boiDates = ["2027-01-04","2027-02-22","2027-04-05","2027-05-24","2027-07-05","2027-08-18",
   "2027-09-27","2027-11-22","2028-01-03","2028-02-21","2028-04-03"];
+const majorStocks = ["AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA","AVGO","ORCL","ADBE","COST","JPM"];
+
 const symbolsForCurrency = (symbol: string): string[] => {
   const r = resolveSymbol(symbol);
   if (r.assetClass === "forex") return r.display.split("/");
@@ -49,7 +51,10 @@ export async function GET(req: NextRequest) {
   const raw = req.nextUrl.searchParams.get("symbols") ?? "";
   if (raw.length > 1100) return NextResponse.json({error:"רשימת הסימולים ארוכה מדי."},{status:400});
   const symbols = normalizeSymbols(raw.split(","));
-  const equities = symbols.filter(symbol => resolveSymbol(symbol).assetClass === "equity" && !indexOrCommodity(symbol));
+  const stockCandidates = req.nextUrl.searchParams.get("scope") === "market"
+    ? [...new Set([...symbols,...majorStocks])]
+    : symbols;
+  const equities = stockCandidates.filter(symbol => resolveSymbol(symbol).assetClass === "equity" && !indexOrCommodity(symbol));
   const upcoming = equities.map(symbol => getEarnings(symbol));
   const [macro,earnings] = await Promise.all([
     cached("calendar:thisweek", 3600, getEconomicCalendar).then(res => res.value).catch(() => null),
@@ -77,13 +82,16 @@ export async function GET(req: NextRequest) {
 
   const now = Date.now();
   const today = zonedParts(now,israel).dayKey;
-  const until = zonedParts(Date.now()+45*86_400_000,israel).dayKey;
+  const until = zonedParts(now+45*86_400_000,israel).dayKey;
+  const startTime = (event: WatchEvent) => event.allDay
+    ? fromZonedTime(event.at+"T00:00:00",israel).getTime()
+    : Date.parse(event.at);
   const firstSeen = new Set<string>();
   const filtered = events.filter(event => {
     const day = event.allDay ? event.at : zonedParts(Date.parse(event.at),israel).dayKey;
     if (day < today || day > until || (!event.allDay && Date.parse(event.at) < now) || firstSeen.has(event.id)) return false;
     firstSeen.add(event.id);
     return true;
-  }).sort((a,b) => a.at.localeCompare(b.at));
+  }).sort((a,b) => startTime(a) - startTime(b));
   return NextResponse.json({events:filtered, partial:!macro || earnings.some(result => result.status === "rejected")});
 }

@@ -23,6 +23,17 @@ const anchors: Record<string, string> = {
 export const anchorHe = (text: string) => anchors[text] ?? text;
 
 export const calendarNames: Record<string,string> = {
+  "FOMC Economic Projections":"התחזיות הכלכליות של הבנק המרכזי בארה״ב",
+  "FOMC Member Waller Speaks":"נאום של כריסטופר וולר מהבנק המרכזי בארה״ב",
+  "ECB President Lagarde Speaks":"נאום של כריסטין לגארד, נשיאת הבנק המרכזי האירופי",
+  "BOC Rate Statement":"הודעת הריבית של הבנק המרכזי בקנדה",
+  "BOC Press Conference":"מסיבת העיתונאים של הבנק המרכזי בקנדה",
+  "Overnight Rate":"ריבית הלילה בקנדה",
+  "SNB Monetary Policy Assessment":"סקירת המדיניות המוניטרית של הבנק המרכזי בשווייץ",
+  "SNB Policy Rate":"החלטת הריבית של הבנק המרכזי בשווייץ",
+  "SNB Press Conference":"מסיבת העיתונאים של הבנק המרכזי בשווייץ",
+  "Core CPI y/y":"מדד המחירים לצרכן ללא מזון ואנרגיה - שינוי שנתי",
+  "GDP m/m":"תוצר מקומי גולמי - שינוי חודשי",
   "Cash Rate":"ריבית הבנק המרכזי", "Federal Funds Rate":"ריבית הבנק המרכזי של ארה״ב", "Official Bank Rate":"ריבית הבנק המרכזי",
   "Unemployment Rate":"שיעור האבטלה", "Employment Change":"שינוי במספר המועסקים", "Non-Farm Employment Change":"שינוי במספר המשרות מחוץ לחקלאות",
   "FOMC Statement":"הודעת הריבית של הבנק המרכזי בארה״ב", "FOMC Press Conference":"מסיבת העיתונאים של הבנק המרכזי בארה״ב",

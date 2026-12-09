@@ -30,15 +30,16 @@ function downloadReminder(event: WatchEvent, lead: number) {
 export function WatchCalendar() {
   const hydrated = useHydrated();
   const symbols = useWatchlist(state => state.symbols);
-  const [watchOnly, setWatchOnly] = useState(true);
+  const [scope, setScope] = useState<"watchlist" | "market" | null>(null);
+  const watchOnly = scope === null ? symbols.length > 0 : scope === "watchlist";
   const [filter,setFilter] = useState<keyof typeof filterLabels>("all");
   const [lead,setLead] = useState(30);
   const [notice,setNotice] = useState("");
   const reduced = useReducedMotion();
   const query = useQuery({
-    queryKey:["watch-events",...symbols], enabled:hydrated, staleTime:180_000,
+    queryKey:["watch-events",watchOnly,...symbols], enabled:hydrated, staleTime:180_000,
     queryFn: async () => {
-      const response = await fetch("/api/watch-events?" + new URLSearchParams({symbols:symbols.join(",")}));
+      const response = await fetch("/api/watch-events?" + new URLSearchParams({symbols:symbols.join(","), scope:watchOnly ? "watchlist" : "market"}));
       if (!response.ok) throw new Error("calendar unavailable");
       return response.json() as Promise<{events:WatchEvent[];partial:boolean}>;
     },
@@ -60,8 +61,8 @@ export function WatchCalendar() {
     </div>
     <div className="calendar-actions">
       <div role="group" aria-label="אירועים לפי רשימת המעקב" className="flex flex-wrap gap-1">
-        <button type="button" className={"control "+(watchOnly ? "control-primary":"")} aria-pressed={watchOnly} onClick={() => setWatchOnly(true)}>רשימת המעקב בלבד</button>
-        <button type="button" className={"control "+(!watchOnly ? "control-primary":"")} aria-pressed={!watchOnly} onClick={() => setWatchOnly(false)}>כל השווקים</button>
+        <button type="button" className={"control "+(watchOnly ? "control-primary":"")} aria-pressed={watchOnly} onClick={() => setScope("watchlist")}>רשימת המעקב בלבד</button>
+        <button type="button" className={"control "+(!watchOnly ? "control-primary":"")} aria-pressed={!watchOnly} onClick={() => setScope("market")}>כל השווקים</button>
       </div>
       <label className="ms-auto flex items-center gap-2 text-xs font-semibold">סוג אירוע
         <select className="control" value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
