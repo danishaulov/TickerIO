@@ -18,8 +18,8 @@ export function WidgetCard({
   return (
     <section className={`panel panel-hover p-5 ${className}`}>
       {title && (
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-xs font-semibold tracking-wide text-[var(--fg-muted)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <h3 className="text-base font-bold text-[var(--fg)]">
             {title}
           </h3>
           {action}

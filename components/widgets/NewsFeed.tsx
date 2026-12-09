@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { CalendarClock, ChevronDown, ExternalLink, FileText } from "lucide-react";
 import type { NewsItem } from "@/lib/types";
@@ -65,6 +66,7 @@ function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
 
 function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
   const [open, setOpen] = useState(false);
+  const reduced = useReducedMotion();
   return (
     <li>
       <div className="group flex items-start gap-3 rounded-lg p-2 transition-colors hover:bg-[var(--panel-2)]">
@@ -106,7 +108,12 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
           />
         </button>
       </div>
-      {open && <ArticleSummary symbol={symbol} item={item} />}
+      <AnimatePresence initial={false}>
+        {open && <motion.div initial={reduced ? false : {height:0, opacity:0}} animate={{height:"auto", opacity:1}}
+          exit={reduced ? undefined : {height:0, opacity:0}} transition={{duration:.21}} className="overflow-hidden">
+          <ArticleSummary symbol={symbol} item={item} />
+        </motion.div>}
+      </AnimatePresence>
     </li>
   );
 }

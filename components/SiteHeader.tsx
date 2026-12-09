@@ -11,14 +11,14 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   { href: "/", label: "בית" },
-  { href: "/markets", label: "מובילים" },
-  { href: "/screen", label: "סקרינר" },
+  { href: "/markets", label: "שווקים" },
+  { href: "/screen", label: "סינון מניות" },
   { href: "/watchlist", label: "רשימת מעקב" },
   { href: "/compare", label: "השוואה" },
   { href: "/alerts", label: "התראות" },
 ];
 
-export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
+export function SiteHeader({ showSearch = true, showTape = true }: { showSearch?: boolean; showTape?: boolean }) {
   const pathname = usePathname();
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const open = menuPath === pathname;
@@ -36,13 +36,13 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
   }, []);
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 border-b bg-[var(--header-bg)] backdrop-blur-xl">
+    <header ref={headerRef} className="site-masthead sticky top-0 z-40 border-b bg-[var(--header-bg)] backdrop-blur-xl">
       <div className="mx-auto flex min-h-16 max-w-[1400px] items-center gap-3 border-b border-[var(--border)] px-4 sm:px-6">
         <Link href="/" aria-label="TickerIO — דף הבית" className="flex shrink-0 items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--accent)]">
+          <span className="site-glyph grid h-9 w-9 place-items-center rounded-[9px]">
             <Activity size={18} strokeWidth={2.5} color="white" />
           </span>
-          <span dir="ltr" className="font-display text-lg font-bold tracking-tight">Ticker<span className="text-[var(--accent)]">IO</span></span>
+          <span dir="ltr" className="font-display text-xl font-extrabold tracking-tight">Ticker<span className="text-[var(--accent)]">IO</span></span>
         </Link>
         {showSearch && <div className="mx-auto hidden min-w-0 flex-1 md:block xl:max-w-[380px]"><TickerSearch key={pathname} size="sm" /></div>}
         <div className="ms-auto flex items-center gap-3">
@@ -61,7 +61,7 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
         </div>
       </div>
       {showSearch && <div className="px-4 py-3 md:hidden"><TickerSearch key={pathname} size="sm" /></div>}
-      {open && <div id="mobile-navigation" className="border-b px-4 py-3 xl:hidden" onKeyDown={(e) => { if (e.key === "Escape") { setMenuPath(null); menuRef.current?.focus(); } }}>
+      {open && <div id="mobile-navigation" className="site-mobile-nav border-b px-4 py-3 xl:hidden" onKeyDown={(e) => { if (e.key === "Escape") { setMenuPath(null); menuRef.current?.focus(); } }}>
         <nav aria-label="ניווט במובייל" className="grid grid-cols-2 gap-1 sm:grid-cols-3">
           {NAV.map((item) => <Link key={item.href} href={item.href} onClick={() => setMenuPath(null)}
             aria-current={pathname === item.href ? "page" : undefined}
@@ -70,7 +70,7 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
           </Link>)}
         </nav>
       </div>}
-      <div className="hidden sm:block"><TickerTape /></div>
+      {showTape && <div className="hidden sm:block"><TickerTape /></div>}
     </header>
   );
 }

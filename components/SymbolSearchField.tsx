@@ -148,7 +148,7 @@ export function SymbolSearchField({
           onClick={() => { setValue(""); setActive(0); setOpen(true); inputRef.current?.focus(); }}
           className="grid h-9 w-9 place-items-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--panel-2)]"><X size={16} /></button>}
         {submitLabel && <button type="submit" disabled={!query || loading || disabled}
-          className="flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white disabled:opacity-45">
+          className="flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--on-accent)] disabled:opacity-45">
           {loading ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-label="מחפש" /> : submitLabel}
         </button>}
       </div>

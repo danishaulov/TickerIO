@@ -8,7 +8,7 @@ import { AlertWatcher } from "@/components/AlertWatcher";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ticker-io.vercel.app"),
-  title: "TickerIO — ניתוח פונדמנטלי לכל נייר ערך",
+  title: "TickerIO | שווקים, חדשות וגרפים בעברית",
   description:
     "הקלד טיקר וקבל ניתוח מלא בעברית: דוחות, הערכת שווי, תזרים, מגמות רב-שנתיות, שווי הוגן, ניתוח חדשות וגרף חי — למניות, קריפטו ומט\"ח.",
   applicationName: "TickerIO",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05070d",
+  themeColor: "#fcf8f2",
 };
 
 export default function RootLayout({
@@ -31,6 +31,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
+      suppressHydrationWarning
+      data-theme="light"
       lang="he"
       dir="rtl"
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${heebo.variable} h-full antialiased`}
@@ -39,7 +41,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('tickerio-theme')==='light'){document.documentElement.dataset.theme='light'}}catch(e){}",
+              "try{if(localStorage.getItem('tickerio-theme')==='dark'){delete document.documentElement.dataset.theme}}catch(e){}",
           }}
         />
         <SiteBackground />

@@ -7,7 +7,7 @@ import { EASE, SPRING } from "@/lib/motion";
 
 type Theme = "dark" | "light";
 const themeSnapshot = (): Theme => document.documentElement.dataset.theme === "light" ? "light" : "dark";
-const serverTheme = (): Theme => "dark";
+const serverTheme = (): Theme => "light";
 function subscribeTheme(callback: () => void) {
   window.addEventListener("tickerio-theme-change", callback);
   return () => window.removeEventListener("tickerio-theme-change", callback);

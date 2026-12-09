@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { AssetClass } from "@/lib/types";
 
 /* Minimal typing for the injected global. */
@@ -8,6 +8,13 @@ declare global {
   interface Window {
     TradingView?: { widget: new (config: Record<string, unknown>) => unknown };
   }
+}
+
+const themeSnapshot = () => document.documentElement.dataset.theme === "light";
+const serverLight = () => true;
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("tickerio-theme-change", callback);
+  return () => window.removeEventListener("tickerio-theme-change", callback);
 }
 
 const SCRIPT_SRC = "https://s3.tradingview.com/tv.js";
@@ -71,6 +78,7 @@ export function TradingViewChart({
   interval?: string;
   studies: string[];
 }) {
+  const light = useSyncExternalStore(subscribeTheme, themeSnapshot, serverLight);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const rawId = useId().replace(/[:]/g, "_");
@@ -82,7 +90,6 @@ export function TradingViewChart({
     loadScript()
       .then(() => {
         if (cancelled || !window.TradingView || !ref.current) return;
-        const light = document.documentElement.dataset.theme === "light";
         ref.current.innerHTML = "";
         new window.TradingView.widget({
           container_id: containerId,
@@ -114,7 +121,7 @@ export function TradingViewChart({
     return () => {
       cancelled = true;
     };
-  }, [symbol, display, assetClass, interval, containerId, studies, attempt]);
+  }, [symbol, display, assetClass, interval, containerId, studies, attempt, light]);
 
   return <div className="relative h-full">
     <div id={containerId} ref={ref} className="h-full w-full" />

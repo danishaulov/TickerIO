@@ -1,84 +1,62 @@
 @import "tailwindcss";
 
-/* ----------------------------------------------------------------------------
-   TickerIO — "Obsidian Terminal" design system
-   A luxury trading desk after dark: deep obsidian, living background,
-   editorial display type, precise mono numerals. Refined, not noisy.
----------------------------------------------------------------------------- */
 
+/* A warm editorial surface and a quieter dark desk share the same hierarchy. */
 :root {
-  /* Surfaces — deep obsidian */
-  --bg: #04060c;
-  --bg-elev: #080b14;
-  --panel: #0b101b;
-  --panel-2: #111827;
-  --border: #1b2333;
-  --border-strong: #2b3852;
-
-  /* Text */
-  --fg: #eef2fa;
-  --fg-muted: #94a1ba;
-  --fg-dim: #8793ab;
-
-  /* Brand / accent */
-  --accent: #5b9bff;
-  --accent-2: #9a6bff;
-  --accent-3: #2ee6c4;
-  --accent-glow: rgba(91, 155, 255, 0.4);
-
-  /* Market semantics */
-  --up: #1fd396;
-  --up-soft: rgba(31, 211, 150, 0.12);
-  --down: #ff4d5e;
-  --down-soft: rgba(255, 77, 94, 0.12);
-  --warn: #f7b733;
-
-  /* Live bias tint (set by the dashboard via SiteBackground) */
-  --bias-r: 91;
-  --bias-g: 155;
-  --bias-b: 255;
-
-  /* Chrome / theme-aware surfaces */
-  --header-bg: rgba(4, 6, 12, 0.94);
-  --tape-bg: rgba(6, 9, 16, 0.92);
-  --veil: rgba(20, 28, 48, 0.5);
-  --bar-track: rgba(255, 255, 255, 0.04);
-  --shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.85);
+  --bg: #151e1e;
+  --bg-elev: #1b2727;
+  --panel: #1f2c2b;
+  --panel-2: #273734;
+  --border: #394946;
+  --border-strong: #50615b;
+  --fg: #f6eee0;
+  --fg-muted: #c2ccc4;
+  --fg-dim: #a6b5ad;
+  --accent: #ffa386;
+  --accent-2: #e1b087;
+  --accent-3: #83c8b6;
+  --accent-glow: #ff946834;
+  --on-accent: #29140e;
+  --up: #a1e8b6;
+  --up-soft: #5ad69019;
+  --down: #ffc2b1;
+  --down-soft: #f5827026;
+  --warn: #f3bf77;
+  --header-bg: #131d1dee;
+  --tape-bg: #1b2827;
+  --veil: #223431;
+  --bar-track: #ffffff0c;
+  --shadow: 0 14px 34px -26px #000a;
   --scheme: dark;
-
-  --radius: 18px;
-  --radius-sm: 11px;
+  --radius: 13px;
+  --radius-sm: 8px;
 }
 
-/* ---------- Light theme — "Daylight Terminal" ---------- */
 [data-theme="light"] {
-  --bg: #f5f7fc;
-  --bg-elev: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #eef1f8;
-  --border: #e2e7f1;
-  --border-strong: #cdd5e6;
-
-  --fg: #0e1626;
-  --fg-muted: #4d5d78;
-  --fg-dim: #64748f;
-
-  --accent: #2f6bff;
-  --accent-2: #7b4dff;
-  --accent-3: #07b39a;
-  --accent-glow: rgba(47, 107, 255, 0.25);
-
-  --up: #0c9c66;
-  --up-soft: rgba(12, 156, 102, 0.12);
-  --down: #e23838;
-  --down-soft: rgba(226, 56, 56, 0.12);
-  --warn: #c98a06;
-
-  --header-bg: rgba(255, 255, 255, 0.9);
-  --tape-bg: rgba(255, 255, 255, 0.92);
-  --veil: rgba(206, 218, 240, 0.45);
-  --bar-track: rgba(15, 22, 38, 0.06);
-  --shadow: 0 18px 40px -26px rgba(20, 32, 60, 0.4);
+  --bg: #fcf8f2;
+  --bg-elev: #fffdf9;
+  --panel: #fffcf7;
+  --panel-2: #f6ece3;
+  --border: #e2d5c9;
+  --border-strong: #beaaa0;
+  --fg: #262823;
+  --fg-muted: #5c544b;
+  --fg-dim: #6b5f54;
+  --accent: #a53c2a;
+  --accent-2: #c45135;
+  --accent-3: #1c7461;
+  --accent-glow: #bf563333;
+  --on-accent: #fffdf9;
+  --up: #176745;
+  --up-soft: #5ba87f28;
+  --down: #aa3e36;
+  --down-soft: #c96a6430;
+  --warn: #84531f;
+  --header-bg: #fcf8f2f5;
+  --tape-bg: #f8f0e8;
+  --veil: #f4dfce;
+  --bar-track: #492e1510;
+  --shadow: 0 16px 32px -26px #6f4b3f80;
   --scheme: light;
 }
 
@@ -226,8 +204,8 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(91, 155, 255, 0.45),
-    rgba(154, 107, 255, 0.35),
+    var(--accent-glow),
+    transparent,
     transparent
   );
   opacity: 0.7;
@@ -238,12 +216,7 @@ body {
 }
 .panel-hover:hover {
   border-color: var(--border-strong);
-  transform: translateY(-3px);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 30px 60px -28px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(91, 155, 255, 0.08),
-    0 0 40px -10px rgba(91, 155, 255, 0.15);
+  box-shadow: var(--shadow);
 }
 
 /* ---------- Living background layers ---------- */
@@ -260,7 +233,7 @@ body {
 }
 .control:hover { border-color: var(--border-strong); }
 .control:disabled { opacity: .45; cursor: not-allowed; }
-.control-primary { background: var(--accent); border-color: var(--accent); color: white; }
+.control-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 }
 
 /* ---------- Living background layers ---------- */
@@ -355,3 +328,13 @@ body {
 .chart-toolbar button { margin-inline-start: auto; min-height: 42px; }
 .chart-toolbar select { max-width: 49vw; padding: .5rem .35rem; color: var(--fg); background: var(--panel-2); border-radius: .35rem; }
 .chart-note { padding: .4rem .8rem; color: var(--fg-muted); font-size: .8rem; }
+
+
+.site-glyph { background:linear-gradient(145deg,#e27651,#a33929 76%); box-shadow:inset 0 1px 0 #ffb29085; }
+.site-masthead { border-block-end-color:var(--border-strong); }
+.site-mobile-nav { background:var(--bg-elev); animation:nav-unfold .22s ease-out both; transform-origin:top; }
+@keyframes nav-unfold { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+.asset-price-header { background:linear-gradient(100deg,var(--panel),color-mix(in srgb,var(--panel) 93%,var(--accent))); border-inline-start:3px solid var(--accent); }
+.asset-navigation { padding:7px 9px; border:1px solid var(--border); background:var(--bg-elev); border-radius:var(--radius-sm); }
+.asset-navigation nav a:hover { background:var(--panel-2); color:var(--accent); }
+@media (prefers-reduced-motion: reduce) { .site-mobile-nav { animation:none; } }

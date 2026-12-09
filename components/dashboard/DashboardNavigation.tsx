@@ -10,7 +10,7 @@ const SECTIONS = [
 ];
 
 export function DashboardNavigation({ symbol, isEquity }: { symbol: string; isEquity: boolean }) {
-  return <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+  return <div className="asset-navigation my-4 flex flex-wrap items-center justify-between gap-3">
     <nav aria-label="ניווט בדוח" className="flex max-w-full flex-wrap gap-1">
       {SECTIONS.map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`}
         className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium text-[var(--fg-muted)] transition-colors hover:bg-[var(--panel-2)] hover:text-[var(--fg)]">

@@ -49,7 +49,7 @@ export function PriceHeader({
   const currency = quote.currency || "USD";
 
   return (
-    <section className="panel p-4 sm:p-6">
+    <section className="panel asset-price-header p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div>
           <div className="flex flex-wrap items-center gap-3">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import {
   DndContext,
@@ -23,7 +23,6 @@ import {
   useQuote,
   usePriceStream,
 } from "@/lib/hooks";
-import { useBias } from "@/store/useBias";
 import { useWidgetOrder, reconcileOrder, DEFAULT_ORDER } from "@/store/useWidgetOrder";
 import { UI } from "@/lib/i18n/he";
 import { Reveal } from "@/components/ui/Reveal";
@@ -50,7 +49,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
   const fundQ = useFundamentals(symbol);
   const profileQ = useProfile(symbol);
   const calQ = useCalendar();
-  const isEquity = quoteQ.data?.assetClass === "equity";
+  const isEquity = quoteQ.data?.assetClass === "equity" && !symbol.endsWith("=F");
   const peersQ = usePeers(symbol, isEquity);
 
   // Live price ticks via SSE → patches the quote cache in place.
@@ -58,15 +57,6 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
   const quote = quoteQ.data;
   const spark = candlesQ.data?.candles.map((c) => c.c) ?? [];
-  const bias = overviewQ.data?.trendBias.bias ?? 0;
-
-  // Tint the global living background to this symbol's bias; reset on leave.
-  const setBias = useBias((s) => s.setBias);
-  useEffect(() => {
-    setBias(bias);
-    return () => setBias(0);
-  }, [bias, setBias]);
-
   // Reorderable right-rail widgets (persisted). Default order pre-mount to avoid
   // hydration mismatch, then switch to the user's saved order.
   const storedOrder = useWidgetOrder((s) => s.order);
