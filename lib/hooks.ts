@@ -13,6 +13,7 @@ import {
   fetchPeers,
   fetchScreener,
   fetchNews,
+  fetchAssetReports,
   fetchProfile,
   fetchQuote,
   fetchSearch,
@@ -149,6 +150,14 @@ export function useSentiment(symbol: string) {
 
 export function useTrendBias(symbol: string) {
   return useQuery({ queryKey: ["trend-bias", symbol], queryFn: () => fetchTrendBias(symbol) });
+}
+
+export function useAssetReports(symbol: string) {
+  return useQuery({
+    queryKey: ["asset-reports", symbol],
+    queryFn: () => fetchAssetReports(symbol),
+    staleTime: 300_000,
+  });
 }
 
 export function useNews(symbol: string) {

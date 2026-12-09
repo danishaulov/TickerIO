@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ChartNoAxesCombined, Newspaper, SlidersHorizontal, Building2, Scale, ArrowLeftRight } from "lucide-react";
+import { ChartNoAxesCombined, FileText, Newspaper, SlidersHorizontal, Building2, Scale, ArrowLeftRight } from "lucide-react";
 
 const SECTIONS = [
   { id: "chart", label: "גרף", icon: ChartNoAxesCombined },
+  { id: "reports", label: "דוחות ומקורות", icon: FileText },
   { id: "fundamentals", label: "ניתוח פונדמנטלי", icon: Scale },
   { id: "market-data", label: "נתונים ומגמות", icon: SlidersHorizontal },
   { id: "news", label: "חדשות", icon: Newspaper },

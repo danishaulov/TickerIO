@@ -122,3 +122,8 @@
 .front-mover-columns li a:hover { color:var(--accent); }
 .front-mover-columns li a bdi { font-size:.84rem; font-weight:750; }
 .front-mover-columns li strong { font:600 .78rem var(--font-geist-mono),monospace; color:var(--move); }
+
+
+.front-report-link { display:inline-flex; align-items:center; min-height:36px; gap:6px; color:#ffbd9f; font-size:.78rem; white-space:nowrap; border-bottom:1px solid transparent; transition:border-color .17s; }
+.front-report-link:hover { border-color:#ffbd9f; }
+.front-source { display:block; margin-block-start:5px; font-size:.67rem; color:#b5c2ba; }

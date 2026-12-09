@@ -1,3 +1,4 @@
+import type { AssetReports } from "@/lib/reports";
 /** Typed client-side fetchers for the internal API routes. */
 
 import type {
@@ -230,3 +231,6 @@ export interface SearchHit {
 }
 export const fetchSearch = (q: string) =>
   get<{ hits: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}`);
+
+
+export const fetchAssetReports = (symbol: string) => get<AssetReports>(`/api/reports?symbol=${encodeURIComponent(symbol)}`);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownLeft, ArrowLeft, Bell, CandlestickChart, ChartNoAxesCombined, ChevronDown, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
+import { ArrowDownLeft, ArrowLeft, Bell, CandlestickChart, ChartNoAxesCombined, ChevronDown, FileText, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { TickerSearch } from "@/components/TickerSearch";
@@ -142,8 +142,9 @@ export function MarketFront() {
               {ranges.map(range => <button type="button" key={range.key} aria-pressed={range.key === period}
                 onClick={() => setPeriod(range.key)}>{range.label}</button>)}
             </div>
-            <small>מחירי סגירה יומיים מ־Yahoo Finance</small>
+            <Link className="front-report-link" href={detail + "#reports"}><FileText size={15} /> דוחות ומקורות</Link>
           </div>
+          <small className="front-source">מחירי סגירה יומיים מ־Yahoo Finance</small>
         </section>
       </div>
 

@@ -14,6 +14,7 @@ import {
 import { SortableContext, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   useCalendar,
+  useAssetReports,
   useCandles,
   useFundamentals,
   useNews,
@@ -39,10 +40,13 @@ import { AssetProfileCard } from "@/components/widgets/AssetProfile";
 import { NewsFeed } from "@/components/widgets/NewsFeed";
 import { EconomicCalendar } from "@/components/widgets/EconomicCalendar";
 import { KeyStats } from "@/components/widgets/KeyStats";
+import { AssetReportsCard } from "@/components/widgets/AssetReports";
+import "./asset-layout.css";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function DashboardClient({ symbol }: { symbol: string }) {
   const quoteQ = useQuote(symbol);
+  const reportsQ = useAssetReports(symbol);
   const candlesQ = useCandles(symbol);
   const overviewQ = useOverview(symbol);
   const newsQ = useNews(symbol);
@@ -107,19 +111,20 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
       <DashboardNavigation symbol={symbol} isEquity={isEquity} />
 
+      {(!quoteQ.isError || quote) && <div className="asset-title-layout">
+        <section id="chart" aria-label="גרף מחיר" className="dashboard-section min-w-0">
+          {quote ? <ChartPanel symbol={quote.symbol} display={quote.display} assetClass={quote.assetClass} />
+            : <Skeleton className="h-[440px] w-full rounded-xl sm:h-[620px]" />}
+        </section>
+        <AssetReportsCard key={symbol} data={reportsQ.data} loading={reportsQ.isPending} retry={() => reportsQ.refetch()} />
+      </div>}
+
       {!quote && quoteQ.isError ? <section className="panel py-12 text-center">
         <p className="text-sm text-[var(--fg-muted)]">אפשר לנסות לטעון שוב, או לבחור טיקר אחר בחיפוש למעלה.</p>
         <button className="control control-primary mt-4" disabled={quoteQ.isFetching} onClick={() => quoteQ.refetch()}>{quoteQ.isFetching ? "טוען…" : "נסה שוב"}</button>
       </section> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
-        {/* Left — chart, AI, news */}
+        {/* Research and news */}
         <div className="flex min-w-0 flex-col gap-5">
-          <section id="chart" aria-label="גרף מחיר" className="dashboard-section min-w-0">
-            {quote ? (
-              <ChartPanel symbol={quote.symbol} display={quote.display} assetClass={quote.assetClass} />
-            ) : (
-              <Skeleton className="h-[440px] w-full rounded-2xl sm:h-[620px]" />
-            )}
-          </section>
           <section id="profile" aria-label="אודות הנכס" className="dashboard-section">
             <AssetProfileCard data={profileQ.data} display={quote?.display ?? symbol} loading={profileQ.isLoading} />
           </section>
