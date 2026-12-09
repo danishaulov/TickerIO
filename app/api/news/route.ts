@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { translateFields } from "@/lib/ai/translate";
 import { assetGuides } from "@/lib/i18n/asset-guides";
 import { cached } from "@/lib/cache";
-import { resolve } from "@/lib/market";
+import { isRecentMarketStory, mentionsAsset } from "@/lib/markets/asset-news";
+import { quote, resolve } from "@/lib/market";
 import {
   getNews, getHebrewNews,
   getCoinDeskNews,
@@ -77,7 +78,15 @@ export async function GET(req: NextRequest) {
       tasks.push(src("news:fxstreet", getFXStreetNews));
     }
 
-    const [events, ...newsGroups] = await Promise.all([forexFactoryEvents(), ...tasks]);
+    const strict = r.assetClass === "equity" || r.assetClass === "crypto";
+    const [events, groups, assetName] = await Promise.all([
+      forexFactoryEvents(), Promise.all(tasks), strict ? quote(symbol).then(res => res.value.name).catch(() => undefined) : undefined,
+    ]);
+    const now = Date.now();
+    const newsGroups = groups.map((group, index) => group.filter(item => {
+      if (!isRecentMarketStory(item, now)) return false;
+      return !strict || mentionsAsset(item, r, assetName) || (!assetName && index === 1);
+    }));
 
     // Sort each source newest-first, then round-robin interleave so the feed
     // shows a balance across newsrooms rather than letting one dominate by
@@ -96,16 +105,14 @@ export async function GET(req: NextRequest) {
         }
       }
     }
-    const articles = dedupe(interleaved).filter(item => {
-      const age = Date.now() - Date.parse(item.publishedAt);
-      return age >= 0 && age < 7 * 86_400_000 &&
-        !/ת[ו]?כני(?:ת|ות) חיסכון|פיקדון בריבית|high.yield savings|savings? (?:plans?|accounts?)|retirement accounts?|mortgage rates/i.test(item.headline);
-    }).slice(0, 14 - events.length);
+    const articles = dedupe(interleaved).slice(0, 14 - events.length)
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
     const translated = await translateFields(articles.map(item => item.headline));
-    const localized = articles.map(item => ({
-      ...item, headline: translated.get(item.headline) ?? item.headline,
-      originalLanguage: translated.has(item.headline) ? undefined : "en",
-    }));
+    const localized = articles.map(item => {
+      const headline = translated.get(item.headline);
+      return headline ? { ...item, headline, originalHeadline: headline === item.headline ? undefined : item.headline }
+        : { ...item, originalLanguage: "en" as const };
+    });
 
     // Forward-looking macro events first, then the balanced article mix.
     const items = [...events, ...localized].slice(0, 14);

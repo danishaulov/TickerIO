@@ -3,6 +3,7 @@ import { translateFields } from "./translate";
 import { llmJson } from "./llm";
 import { getProfile } from "@/lib/providers/profile";
 import { resolveSymbol } from "@/lib/markets/symbol";
+import { isRecentMarketStory, mentionsAsset } from "@/lib/markets/asset-news";
 import { anchorHe, sectorHe } from "@/lib/i18n/market-text";
 
 afterEach(() => {vi.unstubAllGlobals(); vi.unstubAllEnvs();});
@@ -30,6 +31,28 @@ describe("Hebrew market information", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({candidates:[{finishReason:"MAX_TOKENS",content:{parts:[{text:'{"answer":"unfinished'}]}}]}))
       .mockResolvedValueOnce(Response.json({choices:[{finish_reason:"stop",message:{content:'{"answer":"תשובה בעברית"}'}}]})));
     expect(await llmJson("test")).toMatchObject({value:{answer:"תשובה בעברית"}});
+  });
+  it("retries only rejected translations on the backup provider", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "unit-test");
+    vi.stubEnv("GROQ_API_KEY", "unit-test");
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [
+        { text: JSON.stringify({translations: {"0":"מניות החברה ירדו ב־2%", "1":"מחיר הזהב ירד ב־40%"}}) },
+      ] } }] }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ finish_reason:"stop", message: {
+        content: JSON.stringify({translations: {"0":"מחיר הזהב ירד ב־4%"}}),
+      } }] }));
+    vi.stubGlobal("fetch", request);
+    const translated = await translateFields(["Company shares fell 2%", "Gold fell 4%"]);
+    expect(translated.get("Company shares fell 2%")).toBe("מניות החברה ירדו ב־2%");
+    expect(translated.get("Gold fell 4%")).toBe("מחיר הזהב ירד ב־4%");
+    expect(request.mock.calls[1][1].body).not.toContain("Company shares");
+  });
+  it("keeps coverage of the selected asset and rejects consumer finance stories", () => {
+    const item = { id:"test", url:"https://example.com/story", source:"test", publishedAt:new Date().toISOString() };
+    expect(mentionsAsset({...item, headline:"הסוחרים בביטקוין ממתינים להחלטה"}, resolveSymbol("BTC"))).toBe(true);
+    expect(mentionsAsset({...item, headline:"Solana falls as liquidity dries up"}, resolveSymbol("BTC"))).toBe(false);
+    expect(isRecentMarketStory({...item, headline:"תוכנית חיסכון בריבית גבוהה באפליקציה"})).toBe(false);
   });
   it("translates both period anchors and industry labels", () => {
     expect(anchorHe("session open")).toBe("פתיחת יום המסחר");

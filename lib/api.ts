@@ -71,14 +71,14 @@ export interface ArticleSummaryResponse {
 /** Lazy per-article context summary (POST — the article excerpt can be long). */
 export async function fetchArticleSummary(
   symbol: string,
-  item: { headline: string; url: string; description?: string },
+  item: Pick<NewsItem, "headline" | "originalHeadline" | "description" | "url">,
 ): Promise<ArticleSummaryResponse> {
   const res = await fetch("/api/article-summary", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       symbol,
-      headline: item.headline,
+      headline: item.originalHeadline ?? item.headline,
       url: item.url,
       description: item.description ?? "",
     }),
@@ -158,7 +158,7 @@ export interface FundamentalsResponse {
   trends: FundTrends | null;
   fairValue: FundFairValue | null;
   earnings: FundEarnings | null;
-  news: { lean: "Bullish" | "Bearish" | "Neutral"; label: string; text: string };
+  news: { lean: "Bullish" | "Bearish" | "Neutral"; label: string; text: string; articles?: Pick<NewsItem, "url" | "source" | "publishedAt">[] };
   generatedBy: string;
   asOf: string;
 }

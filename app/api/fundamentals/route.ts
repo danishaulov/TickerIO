@@ -1,3 +1,4 @@
+import { isRecentMarketStory, mentionsAsset } from "@/lib/markets/asset-news";
 import { isHebrew } from "@/lib/i18n/market-text";
 import { NextRequest, NextResponse } from "next/server";
 import { resolve, quote, dailyCandles, profile } from "@/lib/market";
@@ -13,8 +14,8 @@ import { technicalScore, computeTrendBias } from "@/lib/finance/trend-bias";
 import { llmJson } from "@/lib/ai/llm";
 import { formatPrice, formatCompact } from "@/lib/format";
 import {
-  METRIC, PILLAR_TITLE, BAND_HE, LEAN_HE, recommendationHe,
-  fgLabelHe, biasLabelHe, UI, type Lean,
+  METRIC, PILLAR_TITLE, BAND_HE, recommendationHe,
+  fgLabelHe, biasLabelHe, UI,
 } from "@/lib/i18n/he";
 import type { FundMetric, FundPillar, FundamentalsResponse } from "@/lib/api";
 
@@ -218,7 +219,7 @@ function buildPrompt(ctx: object): string {
     `You are a financial data narrator for a dashboard. You ONLY describe pre-computed numbers and provided news. You are NOT an advisor and never give buy/sell/hold guidance.\n\n` +
     `Produce a detailed analysis of the asset in the CONTEXT, as a single JSON object, written ENTIRELY IN HEBREW.\n\n` +
     `ABSOLUTE RULES (apply to every field):\n` +
-    `- Write in professional modern Hebrew, in the register of Israeli financial press (Globes/Calcalist). Allowed non-Hebrew: the ticker and finance acronyms (P/E, ROE, FCF, EBITDA, PEG, EPS).\n` +
+    `- Write in professional modern Hebrew, in the register of Israeli financial press (Globes/Calcalist). Use ביטקוין for Bitcoin, אתריום for Ethereum and names exactly as given for other assets. Allowed non-Hebrew: the ticker and finance acronyms (P/E, ROE, FCF, EBITDA, PEG, EPS).\n` +
     `- Use ONLY values present in CONTEXT. Never invent, extrapolate, or re-derive figures. Skip any null/missing value silently.\n` +
     `- Fields whose name ends in "Text" are PRE-FORMATTED (money, prices, percentages, market cap) — copy them verbatim and never transform them.\n` +
     `- Decimal fractions (margins, growth, yields, fcfMargin) are decimals: multiply by 100 for a percent (0.2715 -> "27.1%").\n` +
@@ -234,7 +235,7 @@ function buildPrompt(ctx: object): string {
     `  "risks": ["<2-4 short Hebrew bullets — concrete RISKS / watch-points grounded in the numbers (e.g. rich valuation, decelerating revenue, high leverage, cash burn, upcoming earnings). Each ≤ 14 words>"],\n` +
     `  "overall": "<2-3 Hebrew sentences: the current situation + forward outlook, combining the grades, valuation, growth, technical/Fear&Greed bias, and what the news implies>",\n` +
     `  "pillars": {\n    "profitability": "<1-2 Hebrew sentences grounded in the numbers>",\n    "valuation": "<1-2 Hebrew sentences>",\n    "cashFlow": "<1-2 Hebrew sentences>",\n    "financialStrength": "<1-2 Hebrew sentences covering balance-sheet strength AND the forward/analyst data>"\n  },\n` +
-    `  "news": { "lean": "Bullish|Bearish|Neutral", "text": "<1-2 Hebrew sentences: cite the publisher and state what was reported; do not infer an impact that the evidence cannot establish>" }\n}\n` +
+    `  "news": { "lean": "Bullish|Bearish|Neutral", "text": "<1-2 Hebrew sentences: state what the publisher reported about this asset. Use neutral phrasing and distinguish market observations from opinions. If there is no direct report, use an empty string>" }\n}\n` +
     `Include in "pillars" only the keys present in CONTEXT.pillars. "lean" must be exactly one of the three English words. ` +
     `For "keyTakeaways"/"strengths"/"risks": derive ONLY from CONTEXT; if pillars is null (crypto/forex/index) base them on market data, the technical/Fear&Greed bias and the news, and "strengths"/"risks" may be shorter or empty.\n\n` +
     `CONTEXT:\n${JSON.stringify(ctx)}`
@@ -487,10 +488,11 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
     ? { score: null as number | null, word: null as string | null }
     : { score: scores.composite.score, word: scores.composite.band ? BAND_HE[scores.composite.band].word : null };
 
-  const newsForLlm = (news as { headline: string; description?: string; source: string; publishedAt: string }[])
-    .filter(n => { const age = Date.now() - Date.parse(n.publishedAt); return age >= 0 && age <= 7 * 86_400_000 && !/savings? (?:plans?|accounts?)|ת[ו]?כני(?:ת|ות) חיסכון/i.test(n.headline); })
+  const latestReports = news
+    .filter(item => isRecentMarketStory(item) && mentionsAsset(item, r, q.name))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-    .slice(0, 6)
+    .slice(0, 4);
+  const newsForLlm = latestReports
     .map((n) => ({
       title: n.headline,
       excerpt: (n.description ?? "").slice(0, 220),
@@ -520,13 +522,10 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
   const llm = await llmJson<LlmOut>(buildPrompt(ctx), 2600, result => isHebrew(result.overall)).catch(() => null);
 
   // News section
-  const rawLean = newsForLlm.length && pick(llm?.value.news?.text) ? llm?.value.news?.lean : undefined;
-  const lean: Lean = rawLean === "Bullish" || rawLean === "Bearish" || rawLean === "Neutral" ? rawLean : "Neutral";
-  const newsText =
-    (newsForLlm.length ? pick(llm?.value.news?.text) : null) ??
-    (newsForLlm.length
-      ? "להלן עיקרי החדשות העדכניות; ניתוח פונדמנטלי אוטומטי אינו זמין כעת."
-      : "אין כותרות חדשות עדכניות לנייר זה.");
+  const newsText = (latestReports.length ? pick(llm?.value.news?.text) : null) ??
+    (latestReports.length
+      ? "יש דיווחים עדכניים על הנכס. אפשר לקרוא אותם בקישורי המקור."
+      : "אין כרגע דיווחים מהשבוע האחרון שעוסקים בנכס ישירות.");
 
   const overview =
     pick(llm?.value.overall) ??
@@ -627,7 +626,9 @@ async function build(symbolInput: string): Promise<FundamentalsResponse> {
     trends,
     fairValue,
     earnings,
-    news: { lean, label: rawLean ? LEAN_HE[lean].label : "אין הערכה", text: newsText },
+    news: { lean: "Neutral", label: "", text: newsText,
+      articles: latestReports.map(({ source, url, publishedAt }) => ({ source, url, publishedAt })),
+    },
     generatedBy,
     asOf: new Date().toISOString(),
   };

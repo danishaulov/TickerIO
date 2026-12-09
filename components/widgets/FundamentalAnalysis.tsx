@@ -51,9 +51,6 @@ function bandColor(band: FundBand | null): string {
   return "var(--fg-muted)";
 }
 
-function leanColor(lean: FundamentalsResponse["news"]["lean"]): string {
-  return lean === "Bullish" ? "var(--up)" : lean === "Bearish" ? "var(--down)" : "var(--warn)";
-}
 
 const PILLAR_ICON: Record<string, typeof TrendingUp> = {
   profitability: TrendingUp,
@@ -291,11 +288,21 @@ function NewsImpact({ news }: { news: FundamentalsResponse["news"] }) {
         <h4 className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
           <Newspaper size={15} style={{ color: "var(--fg-muted)" }} /> {UI.newsImpact}
         </h4>
-        <span className="rounded-md px-2 py-0.5 text-xs font-semibold" style={{ color: leanColor(news.lean), background: "var(--panel)" }}>
-          {news.label}
-        </span>
       </div>
       <p className="text-sm leading-relaxed text-[var(--fg)]">{news.text}</p>
+      {news.articles?.length ? (
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+          {news.articles.map(article => (
+            <li key={article.url}>
+              <a className="text-xs text-[var(--accent)] hover:underline" href={article.url} target="_blank" rel="noopener noreferrer">
+                {article.source} · {new Date(article.publishedAt).toLocaleDateString("he-IL", {
+                  day: "numeric", month: "numeric", timeZone: "Asia/Jerusalem",
+                })}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

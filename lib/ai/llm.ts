@@ -36,13 +36,14 @@ export async function llmJson<T>(
   prompt: string,
   maxTokens = 700,
   accept: (value: T) => boolean = () => true,
+  provider?: "gemini" | "groq",
 ): Promise<{ value: T; by: string } | null> {
-  const g = await geminiText(prompt, maxTokens, { json: true });
+  const g = provider === "groq" ? null : await geminiText(prompt, maxTokens, { json: true });
   if (g) {
     const v = parseJson<T>(g);
     if (v && accept(v)) return { value: v, by: GEMINI_MODEL };
   }
-  const q = await groqText(prompt, maxTokens, { json: true });
+  const q = provider === "gemini" ? null : await groqText(prompt, maxTokens, { json: true });
   if (q) {
     const v = parseJson<T>(q);
     if (v && accept(v)) return { value: v, by: "groq:" + GROQ_MODEL };

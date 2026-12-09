@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, ChevronDown, ExternalLink, Sparkles } from "lucide-react";
+import { CalendarClock, ChevronDown, ExternalLink, FileText } from "lucide-react";
 import type { NewsItem } from "@/lib/types";
 import { useArticleSummary } from "@/lib/hooks";
 import { UI, relTimeHe } from "@/lib/i18n/he";
@@ -9,6 +9,9 @@ import { WidgetCard } from "./WidgetCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 const rel = relTimeHe;
+const newsDate = new Intl.DateTimeFormat("he-IL", {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem",
+});
 
 function impactColor(impact?: NewsItem["impact"]): string {
   return impact === "High" ? "var(--down)" : impact === "Medium" ? "var(--warn)" : "var(--accent)";
@@ -30,7 +33,7 @@ function ArticleSummary({ symbol, item }: { symbol: string; item: NewsItem }) {
       style={{ borderColor: "var(--border)", background: "var(--panel-2)" }}
     >
       <div className="mb-1.5 flex items-center gap-1.5">
-        <Sparkles size={12} style={{ color: "var(--accent)" }} />
+        <FileText size={12} style={{ color: "var(--accent)" }} />
         <span
           className="text-[10px] font-semibold tracking-wider"
           style={{ color: "var(--fg-muted)" }}
@@ -78,10 +81,13 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
           >
             <bdi>{item.headline}</bdi>
           </a>
-          {item.originalLanguage && <span className="text-xs text-[var(--fg-muted)]">כותרת המקור באנגלית · התרגום אינו זמין כרגע</span>}
+          {item.originalHeadline && <details className="mt-1 text-xs text-[var(--fg-muted)]">
+            <summary className="cursor-pointer">כותרת המקור</summary>
+            <p dir="ltr" lang="en" className="text-left">{item.originalHeadline}</p>
+          </details>}
           <p className="mt-0.5 flex items-center gap-1.5 text-xs" style={{ color: "var(--fg-dim)" }}>
             <span style={{ color: sourceTint(item.source) }}>{item.source}</span>
-            <span>· {rel(item.publishedAt)}</span>
+            <span>· <time dateTime={item.publishedAt} title={newsDate.format(new Date(item.publishedAt)) + " לפי שעון ישראל"}>{rel(item.publishedAt)}</time></span>
             <ExternalLink size={11} className="opacity-0 transition-opacity group-hover:opacity-100" />
           </p>
         </div>
@@ -146,6 +152,8 @@ export function NewsFeed({
   sources?: string[];
   loading: boolean;
 }) {
+  const hebrew = (items ?? []).filter(item => !item.originalLanguage);
+  const originals = (items ?? []).filter(item => item.originalLanguage);
   return (
     <WidgetCard
       title={UI.latestNews}
@@ -169,7 +177,7 @@ export function NewsFeed({
         </p>
       ) : (
         <ul className="space-y-1">
-          {items.map((item) =>
+          {hebrew.map((item) =>
             item.kind === "event" ? (
               <EventRow key={item.id} item={item} />
             ) : (
@@ -177,6 +185,17 @@ export function NewsFeed({
             ),
           )}
         </ul>
+      )}
+
+      {originals.length > 0 && (
+        <details className="mt-3 rounded-lg border border-[var(--border)] p-2">
+          <summary className="cursor-pointer text-sm text-[var(--fg-muted)]">
+            ידיעות שזמינות באנגלית ({originals.length})
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {originals.map(item => <NewsRow key={item.id} symbol={symbol} item={item} />)}
+          </ul>
+        </details>
       )}
 
       <p className="mt-3 text-[11px]" style={{ color: "var(--fg-dim)" }}>
