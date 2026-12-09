@@ -56,6 +56,7 @@ export function AssetReportsCard({ data, loading, retry }: { data?: Reports; loa
         {sources.length > 0 && <div className="report-list report-sources">
           {sources.map((report, index) => <LinkRow key={report.href} report={report} cover={!filingLinks.length && index === 0} />)}
         </div>}
+        {!!data.cik && <a href="#report-comparison" className="text-xs font-semibold text-[var(--accent)] hover:underline">השוואה לרבעון המקביל</a>}
         {data.status === "delayed" && <p className="report-note">טעינת הרשימה מ־EDGAR מתעכבת. <button type="button" onClick={retry}>נסה שוב</button></p>}
         {!data.links.length && <p className="report-note">אין כרגע מקור פרסום שאומת לנכס הזה.</p>}
       </>}

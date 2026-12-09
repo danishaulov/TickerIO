@@ -22,14 +22,20 @@ const UA =
 // so we do it at most once an hour, then fall back if Yahoo blocks the IP.
 let crumbCache: { cookie: string; crumb: string; at: number } | null = null;
 
-export async function yahooCrumb(): Promise<{ cookie: string; crumb: string } | null> {
-  if (crumbCache && Date.now() - crumbCache.at < 3_600_000) {
-    return { cookie: crumbCache.cookie, crumb: crumbCache.crumb };
-  }
+let crumbRequest: Promise<{cookie:string;crumb:string} | null> | null = null;
+
+export async function yahooCrumb() {
+  if (crumbCache && Date.now() - crumbCache.at < 3_600_000) return crumbCache;
+  if (!crumbRequest) crumbRequest = fetchCrumb().finally(() => { crumbRequest = null; });
+  return crumbRequest;
+}
+
+async function fetchCrumb(): Promise<{cookie:string;crumb:string} | null> {
   try {
     // 1) Seed a session cookie (fc.yahoo.com sets A1/A3 even on a 404).
     const seed = await fetch("https://fc.yahoo.com/", {
       headers: { "User-Agent": UA, Accept: "text/html,*/*" },
+      signal: AbortSignal.timeout(5000),
     });
     const headers = seed.headers as Headers & { getSetCookie?: () => string[] };
     const raw =
@@ -45,6 +51,7 @@ export async function yahooCrumb(): Promise<{ cookie: string; crumb: string } | 
     // 2) Exchange the cookie for a crumb.
     const res = await fetch("https://query1.finance.yahoo.com/v1/test/getcrumb", {
       headers: { "User-Agent": UA, Cookie: cookie, Accept: "text/plain,*/*" },
+      signal: AbortSignal.timeout(5000),
     });
     const crumb = (await res.text()).trim();
     if (!crumb || crumb.length > 32 || crumb.includes("<")) return null;

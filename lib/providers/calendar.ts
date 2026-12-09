@@ -32,17 +32,18 @@ export async function getEconomicCalendar(): Promise<CalendarEvent[]> {
   const raw = await fetchJson<unknown>(
     "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   );
-  const parsed = schema.parse(raw).filter(e => ["High", "Medium"].includes(normImpact(e.impact)));
+  const parsed = schema.parse(raw).filter(e => ["High", "Medium"].includes(normImpact(e.impact)) || /^(?:crude oil inventories|natural gas storage)$/i.test(e.title));
   const translations = await translateFields(parsed.filter(e => !calendarNames[e.title]).map(e => e.title));
   const currencies = new Intl.DisplayNames(["he"], { type: "currency", fallback: "code" });
   return parsed
     .map((e) => ({
       title: calendarNames[e.title] ?? translations.get(e.title) ?? e.title,
+      originalTitle:e.title,
+      currencyCode:e.country,
       country: /^[A-Z]{3}$/.test(e.country) ? currencies.of(e.country) ?? e.country : e.country,
       impact: normImpact(e.impact),
       date: e.date,
       forecast: e.forecast,
       previous: e.previous,
-    }))
-    .filter((e) => e.impact === "High" || e.impact === "Medium");
+    }));
 }

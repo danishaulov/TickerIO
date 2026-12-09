@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownLeft, ArrowLeft, Bell, CandlestickChart, ChartNoAxesCombined, ChevronDown, FileText, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
+import { ArrowDownLeft, ArrowLeft, Bell, CalendarDays, CandlestickChart, ChartNoAxesCombined, ChevronDown, FileText, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { TickerSearch } from "@/components/TickerSearch";
@@ -29,6 +29,7 @@ const tools = [
   { href:"/watchlist", label:"רשימת מעקב", icon:ListFilter },
   { href:"/compare", label:"השוואת נכסים", icon:Scale },
   { href:"/alerts", label:"התראות מחיר", icon:Bell },
+  { href:"/calendar", label:"יומן שוק", icon:CalendarDays },
 ];
 
 function PricePlot({ candles, name, precision }: { candles: Candle[]; name: string; precision: Intl.NumberFormat }) {

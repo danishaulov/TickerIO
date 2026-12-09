@@ -81,7 +81,7 @@
 .front-text-link { display:inline-flex; align-items:center; gap:8px; margin-block-start:13px; font-size:.87rem; font-weight:750; transition:color .18s; }
 .front-loading { padding-block:14px; color:var(--fg-muted); font-size:.89rem; }
 .front-chart .front-loading { color:#b5c2ba; }
-.front-utilities { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding-block:20px; border-block-start:1px solid var(--border); }
+.front-utilities { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; padding-block:20px; border-block-start:1px solid var(--border); }
 .front-utilities a { display:flex; align-items:center; gap:8px; min-height:45px; padding-inline:9px; border-radius:7px; font-size:.89rem; font-weight:700; transition:background .2s; }
 .front-utilities a:hover { background:var(--panel-2); }
 .front-utilities a svg { color:var(--accent); flex:none; }

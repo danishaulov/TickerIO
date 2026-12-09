@@ -40,6 +40,8 @@ import { AssetProfileCard } from "@/components/widgets/AssetProfile";
 import { NewsFeed } from "@/components/widgets/NewsFeed";
 import { EconomicCalendar } from "@/components/widgets/EconomicCalendar";
 import { KeyStats } from "@/components/widgets/KeyStats";
+import { FilingChart } from "@/components/widgets/FilingChart";
+import { ReportComparison } from "@/components/widgets/ReportComparison";
 import { AssetReportsCard } from "@/components/widgets/AssetReports";
 import "./asset-layout.css";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -126,6 +128,9 @@ export function DashboardClient({ symbol }: { symbol: string }) {
       </section> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
         {/* Research and news */}
         <div className="flex min-w-0 flex-col gap-5">
+          {quote && !!reportsQ.data?.filings?.length && <FilingChart key={symbol} symbol={symbol} currency={quote.currency}
+            tz={quote.exchangeTz} filings={reportsQ.data.filings} />}
+          <ReportComparison symbol={symbol} enabled={!!reportsQ.data?.cik} />
           <section id="profile" aria-label="אודות הנכס" className="dashboard-section">
             <AssetProfileCard data={profileQ.data} display={quote?.display ?? symbol} loading={profileQ.isLoading} />
           </section>

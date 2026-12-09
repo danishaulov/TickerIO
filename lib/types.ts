@@ -107,6 +107,8 @@ export interface TrendBiasResult {
 
 export interface CalendarEvent {
   title: string;
+  originalTitle?: string;
+  currencyCode?: string;
   country: string;
   impact: "High" | "Medium" | "Low" | "Holiday";
   date: string;

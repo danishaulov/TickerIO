@@ -102,6 +102,7 @@ export function WatchlistClient() {
           <p className="mt-2 text-sm text-[var(--fg-muted)]">כל הסמלים שמעניינים אותך. במקום אחד.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/calendar" className="control">יומן רשימת המעקב</Link>
           <Link href="/alerts" className="control">התראות מחיר</Link>
           <button onClick={exportQuotes} disabled={!symbols.length} className="control inline-flex items-center gap-2"><Download size={15} /> ייצוא CSV</button>
           <button onClick={refresh} disabled={!symbols.length || refreshing} className="control inline-flex items-center gap-2">

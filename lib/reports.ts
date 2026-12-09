@@ -8,11 +8,14 @@ export interface ReportLink {
   form?: string;
   publishedAt?: string;
   periodEnd?: string;
+  accession?: string;
 }
 
 export interface AssetReports {
   kind: "company" | "crypto" | "commodity" | "market";
   links: ReportLink[];
+  filings?: ReportLink[];
+  cik?: number;
   status: "current" | "sources" | "delayed";
 }
 

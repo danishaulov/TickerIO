@@ -17,7 +17,7 @@ const commonFilers: Record<string, number> = {
   AAPL: 320193, MSFT: 789019, NVDA: 1045810, TSLA: 1318605, AMZN: 1018724, META: 1326801, GOOG: 1652044, GOOGL: 1652044,
 };
 const headers = { "User-Agent": process.env.SEC_USER_AGENT || "TickerIO Research https://ticker-io.vercel.app" };
-const policy = { headers };
+export const secRequest = { headers };
 
 const forms: Record<string, {kind: ReportKind; title: string}> = {
   "10-K": {kind:"annual", title:"דוח שנתי"},
@@ -30,7 +30,7 @@ const forms: Record<string, {kind: ReportKind; title: string}> = {
   "N-CSRS": {kind:"disclosure", title:"דוח חצי־שנתי של הקרן"},
 };
 
-export function toSecReports(cik: number, filings: z.infer<typeof filingsSchema>): ReportLink[] {
+export function toSecReports(cik: number, filings: z.infer<typeof filingsSchema>, all = false): ReportLink[] {
   const reports: ReportLink[] = [];
   const seen = new Set<string>();
   filings.form.forEach((form, i) => {
@@ -44,21 +44,39 @@ export function toSecReports(cik: number, filings: z.infer<typeof filingsSchema>
         !/^\d{4}-\d{2}-\d{2}$/.test(publishedAt ?? "") || !Number.isFinite(Date.parse(publishedAt))) return;
     const periodEnd = filings.reportDate[i];
     const period = /^\d{4}-\d{2}-\d{2}$/.test(periodEnd ?? "") && Number.isFinite(Date.parse(periodEnd)) ? periodEnd : undefined;
-    const key = info.kind === "disclosure" || !period ? accession : baseForm + ":" + period;
+    const key = info.kind === "disclosure" || !period ? accession : (all ? form : baseForm) + ":" + period;
     if (seen.has(key)) return;
     seen.add(key);
     reports.push({
       title: form.endsWith("/A") ? info.title + " מתוקן" : info.title,
       href: "https://www.sec.gov/Archives/edgar/data/" + cik + "/" + accession.replace(/-/g,"") + "/" + document,
-      kind: info.kind, form, source: "SEC EDGAR", publishedAt, periodEnd: period,
+      kind: info.kind, form, source: "SEC EDGAR", publishedAt, periodEnd: period, accession,
     });
   });
   const latest = reports.sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
+  if (all) return latest;
   return [latest.find(x => x.kind === "quarterly"), latest.find(x => x.kind === "annual"), latest.find(x => x.kind === "disclosure")]
     .filter((report): report is ReportLink => !!report).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }
 
-export async function secReports(symbol: string): Promise<{links: ReportLink[]; status: "current" | "sources" | "delayed"}> {
+export async function secCik(symbol: string): Promise<number | undefined> {
+  const ticker = symbol.replace(/\./g, "-");
+  if (commonFilers[ticker]) return commonFilers[ticker];
+  const {value} = await cached("sec:ticker-directory", 86_400, async () => {
+    const data = directory.parse(await fetchJson("https://www.sec.gov/files/company_tickers.json", secRequest));
+    return new Map(Object.values(data).map(entry => [entry.ticker, entry.cik_str]));
+  });
+  return value.get(ticker);
+}
+
+export async function secFilings(cik: number) {
+  return cached("sec:filings:v2:" + cik, 3600, async () => {
+    const data = submission.parse(await fetchJson("https://data.sec.gov/submissions/CIK" + String(cik).padStart(10,"0") + ".json", secRequest));
+    return toSecReports(cik, data.filings.recent, true);
+  });
+}
+
+export async function secReports(symbol: string): Promise<{links: ReportLink[]; cik?: number; filings?: ReportLink[]; status: "current" | "sources" | "delayed"}> {
   const ticker = symbol.replace(/\./g, "-");
   const hub = COMPANY_REPORT_HUBS[ticker];
   let cik = commonFilers[ticker];
@@ -70,19 +88,17 @@ export async function secReports(symbol: string): Promise<{links: ReportLink[]; 
   const sources = () => hub ? [hub, search()] : [search()];
 
   try {
-    if (!cik) {
-      const {value} = await cached("sec:ticker-directory", 86_400, async () => {
-        const data = directory.parse(await fetchJson("https://www.sec.gov/files/company_tickers.json", policy));
-        return new Map(Object.values(data).map(entry => [entry.ticker, entry.cik_str]));
-      });
-      cik = value.get(ticker) ?? 0;
-    }
+    cik = await secCik(symbol) ?? 0;
     if (!cik) return {links:sources(), status:"sources"};
-    const {value, stale} = await cached("sec:reports:" + cik, 3600, async () => {
-      const data = submission.parse(await fetchJson("https://data.sec.gov/submissions/CIK" + String(cik).padStart(10,"0") + ".json", policy));
-      return toSecReports(cik, data.filings.recent);
-    });
-    return {links:[...value, ...sources()], status:stale ? "delayed" : value.length ? "current" : "sources"};
+    const {value, stale} = await secFilings(cik);
+    const latest = (["annual","quarterly","disclosure"] as const)
+      .flatMap(kind => value.find(report => report.kind === kind) ?? [])
+      .sort((a,b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+    const recent = value.filter(report => {
+      const age = Date.now() - Date.parse(report.publishedAt ?? "");
+      return (report.kind === "annual" || report.kind === "quarterly" || report.form === "8-K") && age >= 0 && age <= 365 * 86_400_000;
+    }).slice(0,16);
+    return {cik, links:[...latest, ...sources()], filings:recent, status:stale ? "delayed" : latest.length ? "current" : "sources"};
   } catch {
     return {links:sources(), status:"delayed"};
   }
