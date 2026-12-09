@@ -47,7 +47,7 @@ export class ChartStudies {
     ];
   }
 
-  private addLine(color: string, lineStyle = LineStyle.Solid) {
+  private addLine(color: string, lineStyle: LineStyle = LineStyle.Solid) {
     return this.chart.addSeries(LineSeries, { ...lineOptions, color, lineStyle, visible: false });
   }
 

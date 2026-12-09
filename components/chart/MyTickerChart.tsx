@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { CandlestickSeries, ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
 import { Crosshair, Minus, PencilLine, RotateCcw, X } from "lucide-react";
 import { useCandles } from "@/lib/hooks";
 import {
@@ -128,11 +128,11 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
     p.chart.applyOptions({
       timeScale: {
         timeVisible: intraday,
-        tickMarkFormatter: (time, kind) => typeof time === "number" && (kind === TickMarkType.Time || kind === TickMarkType.TimeWithSeconds)
+        tickMarkFormatter: (time: Time, kind: TickMarkType) => typeof time === "number" && (kind === TickMarkType.Time || kind === TickMarkType.TimeWithSeconds)
           ? axisTime.format(time * 1000) : null,
       },
       localization: {
-        timeFormatter: time => typeof time === "number"
+        timeFormatter: (time: Time) => typeof time === "number"
           ? labelDay.format(time * 1000) + (intraday ? " · " + axisTime.format(time * 1000) : "") : String(time),
       },
     });
