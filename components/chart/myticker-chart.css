@@ -97,3 +97,70 @@
   .native-chart-tools { padding-inline: 6px; }
   .native-indicator-panel { inset-inline-start: auto; inset-inline-end: 0; }
 }
+
+.chart-panel[data-native]:has(.native-chart[data-panes]):not(:modal) {
+  height: clamp(570px, 78svh, 810px);
+}
+.chart-shell:fullscreen .chart-panel[data-native]:has(.native-chart[data-panes]) { height: 100dvh; }
+
+.native-chart-readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 31px;
+  gap: 4px 12px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: .71rem;
+}
+
+.native-ohlc, .native-study-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  align-items: baseline;
+}
+
+.native-ohlc time, .native-ohlc span, .native-study-legend li { white-space: nowrap; }
+.native-ohlc time { color: var(--fg); font-weight: 700; }
+.native-ohlc span, .native-study-legend { color: var(--fg-muted); }
+.native-ohlc bdi { color: var(--fg); font-variant-numeric: tabular-nums; font-weight: 650; }
+.native-study-legend li { display: inline-flex; gap: 4px; align-items: center; }
+.native-study-legend i { width: 7px; height: 7px; border-radius: 50%; }
+
+.native-indicators { position: static; }
+.native-indicator-panel {
+  inset: 100% auto auto auto;
+  inset-inline-start: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px;
+  width: min(370px, 100% - 20px);
+  min-width: 0;
+  max-height: min(55svh, 380px);
+  overflow: auto;
+  padding: 10px;
+}
+
+.native-indicator-panel fieldset { min-width: 0; }
+.native-indicator-panel legend { font-size: .73rem; font-weight: 700; color: var(--fg-muted); }
+.native-indicator-panel input[type="checkbox"] { flex: none; accent-color: var(--accent); }
+.native-indicator-period { grid-column: 1 / -1; }
+.native-indicator-period input {
+  width: 64px;
+  min-height: 38px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+}
+
+@media (max-width: 639px) {
+  .chart-shell:not(:fullscreen) .chart-panel[data-native]:not(:modal) { height: max(460px, 65svh); }
+  .chart-shell:not(:fullscreen) .chart-panel[data-native]:has(.native-chart[data-panes]):not(:modal) {
+    height: max(610px, 78svh);
+  }
+  .native-chart-readout { padding-inline: 6px; }
+}

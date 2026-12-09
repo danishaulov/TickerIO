@@ -1,10 +1,12 @@
-import type { IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, SeriesAttachedParameter, Time } from "lightweight-charts";
-import type { ChartDrawing } from "@/lib/finance/chart-analysis";
+import type { IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, SeriesAttachedParameter, Time, UTCTimestamp } from "lightweight-charts";
+import { drawingBar, type ChartDrawing, type ChartInterval, type ChartPoint } from "@/lib/finance/chart-analysis";
 
 export class ChartDrawings implements ISeriesPrimitive<Time> {
   private binding?: SeriesAttachedParameter<Time>;
   private saved: ChartDrawing[] = [];
   private draft?: ChartDrawing;
+  private timeline: number[] = [];
+  private interval: ChartInterval = "1d";
   private colors = { trend: "#ad3c78", level: "#8a6714" };
 
   private render: IPrimitivePaneRenderer = {
@@ -25,6 +27,12 @@ export class ChartDrawings implements ISeriesPrimitive<Time> {
   attached(binding: SeriesAttachedParameter<Time>) { this.binding = binding; }
   detached() { this.binding = undefined; }
   paneViews() { return this.views; }
+
+  setTimeline(timeline: number[], interval: ChartInterval) {
+    this.timeline = timeline;
+    this.interval = interval;
+    this.binding?.requestUpdate();
+  }
 
   setSaved(drawings: ChartDrawing[]) {
     this.saved = drawings;
@@ -48,9 +56,13 @@ export class ChartDrawings implements ISeriesPrimitive<Time> {
     draft = false,
   ) {
     const y = series.priceToCoordinate(drawing.kind === "level" ? drawing.price : drawing.from.price);
-    const x = drawing.kind === "level" ? 0 : scale.timeToCoordinate(drawing.from.day);
+    const locate = (point: ChartPoint) => {
+      const time = drawingBar(point, this.timeline, this.interval);
+      return time === null ? null : scale.timeToCoordinate(time as UTCTimestamp);
+    };
+    const x = drawing.kind === "level" ? 0 : locate(drawing.from);
     const y2 = drawing.kind === "level" ? y : series.priceToCoordinate(drawing.to.price);
-    const x2 = drawing.kind === "level" ? width : scale.timeToCoordinate(drawing.to.day);
+    const x2 = drawing.kind === "level" ? width : locate(drawing.to);
     if (x === null || x2 === null || y === null || y2 === null) return;
 
     ctx.save();
