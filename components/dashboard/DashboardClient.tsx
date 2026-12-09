@@ -111,13 +111,14 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
       <DashboardNavigation symbol={symbol} isEquity={isEquity} />
 
-      {(!quoteQ.isError || quote) && <div className="asset-title-layout">
+      <div className="asset-title-layout">
         <section id="chart" aria-label="גרף מחיר" className="dashboard-section min-w-0">
           {quote ? <ChartPanel symbol={quote.symbol} display={quote.display} assetClass={quote.assetClass} />
-            : <Skeleton className="h-[440px] w-full rounded-xl sm:h-[620px]" />}
+            : quoteQ.isError ? <div className="panel p-5 text-sm">נתוני הגרף אינם זמינים כרגע.</div>
+              : <Skeleton className="h-[440px] w-full rounded-xl sm:h-[620px]" />}
         </section>
         <AssetReportsCard key={symbol} data={reportsQ.data} loading={reportsQ.isPending} retry={() => reportsQ.refetch()} />
-      </div>}
+      </div>
 
       {!quote && quoteQ.isError ? <section className="panel py-12 text-center">
         <p className="text-sm text-[var(--fg-muted)]">אפשר לנסות לטעון שוב, או לבחור טיקר אחר בחיפוש למעלה.</p>

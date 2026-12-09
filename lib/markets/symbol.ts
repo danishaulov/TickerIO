@@ -9,7 +9,7 @@ import type { AssetClass } from "@/lib/types";
 
 const CRYPTO = new Set([
   "BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "BNB", "AVAX", "LINK", "DOT", "USDT", "USDC",
-  "MATIC", "LTC", "BCH", "TRX", "SHIB", "UNI", "ATOM", "XLM", "NEAR", "APT",
+  "MATIC", "POL", "LTC", "BCH", "TRX", "SHIB", "UNI", "ATOM", "XLM", "NEAR", "APT",
   "ARB", "OP", "FIL", "ICP", "INJ", "SUI", "SEI", "TIA", "RNDR", "PEPE",
 ]);
 
