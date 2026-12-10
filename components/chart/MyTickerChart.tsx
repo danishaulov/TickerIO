@@ -196,7 +196,10 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
     setFirst(undefined);
     parts.current?.drawing.setDraft();
     setTool(next);
-    if (next !== "cursor") setToolsOpen(false);
+    if (next !== "cursor" && toolsOpen) {
+      setToolsOpen(false);
+      host.current?.focus({ preventScroll: true });
+    }
   }
 
   function pointAt(event: ReactPointerEvent<HTMLDivElement>): ChartPoint | undefined {

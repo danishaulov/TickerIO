@@ -97,8 +97,8 @@
 }
 @media (max-width:639px) {
   .asset-price-header { gap:9px 12px; }
-  .quote-market { gap:10px; justify-content:space-between; }
+  .quote-market { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:10px; }
   .quote-spark { display:none; }
-  .quote-range { margin:0; }
-  .quote-extremes { font-size:.82rem; }
+  .quote-range { max-width:clamp(90px,34vw,150px); justify-items:end; margin:0; }
+  .quote-extremes { justify-content:flex-end; font-size:.82rem; }
 }
