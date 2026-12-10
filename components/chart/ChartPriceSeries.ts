@@ -30,7 +30,7 @@ export class ChartPriceSeries {
   private area;
   private type: ChartType = "candles";
   private data: ChartBar[] = [];
-  pricePrecision = 2;
+  private pricePrecision = 2;
 
   constructor(chart: IChartApi, private drawings: ChartDrawings) {
     this.candles = chart.addSeries(CandlestickSeries, {
@@ -59,10 +59,9 @@ export class ChartPriceSeries {
     prior.applyOptions({ visible: false });
   }
 
-  setData(data: ChartBar[]) {
+  setData(data: ChartBar[], precision: number) {
     this.data = data;
-    const last = Math.abs(data.at(-1)?.close ?? 0);
-    this.pricePrecision = last > 0 && last < 1 ? Math.min(12, Math.ceil(-Math.log10(last)) + 2) : 2;
+    this.pricePrecision = precision;
     this.applyData();
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
 import { Camera, ChevronDown, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Settings2, Trash2, Undo2, X } from "lucide-react";
+import { chartPriceDigits } from "@/lib/format";
 import { useCandles } from "@/lib/hooks";
 import {
   chartHistory, chartIntervals, chartTypes, chartWindow, comparisonSymbols, drawingBar, drawingNames, isIntraday, isTwoPoint,
@@ -31,7 +32,6 @@ const intervalLabels: Record<ChartInterval, string> = {
   "1m": "דקה", "5m": "5 דקות", "15m": "15 דקות", "30m": "30 דקות", "60m": "שעה",
   "1d": "יומי", "1wk": "שבועי", "1mo": "חודשי",
 };
-const priceDisplay = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 8 });
 const labelDay = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const axisTime = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
@@ -65,6 +65,10 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const replay = useChartReplay(history);
   const bars = replay.bars;
   const plottedBars = useMemo(() => analysis.type === "heikinAshi" ? heikinAshiCandles(bars) : bars, [analysis.type, bars]);
+  const priceDigits = chartPriceDigits(symbol, plottedBars.at(-1)?.close ?? 0);
+  const priceDisplay = useMemo(() => new Intl.NumberFormat("he-IL", {
+    minimumFractionDigits: priceDigits, maximumFractionDigits: priceDigits,
+  }), [priceDigits]);
   const byTime = useMemo(() => new Map(plottedBars.map(bar => [bar.time, bar])), [plottedBars]);
   const peerSymbols = useMemo(() => comparisonSymbols(analysis.comparisons, symbol), [analysis.comparisons, symbol]);
   const comparison = useChartComparison(symbol, peerSymbols, bars, range, interval, lookback);
@@ -146,12 +150,12 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
           ? labelDay.format(time * 1000) + (intraday ? " · " + axisTime.format(time * 1000) : "") : String(time),
       },
     });
-    p.prices.setData(plottedBars);
+    p.prices.setData(plottedBars, priceDigits);
     p.volume.setData(bars.map(bar => ({
       time: bar.time, value: bar.volume, color: bar.close >= bar.open ? "#15877966" : "#cb594f66",
     })));
     p.drawing.setTimeline(bars.map(bar => bar.time), interval);
-  }, [bars, byTime, plottedBars, interval, intraday]);
+  }, [bars, byTime, plottedBars, interval, intraday, priceDigits]);
 
   useEffect(() => {
     parts.current?.comparisons.update(comparison.curves);

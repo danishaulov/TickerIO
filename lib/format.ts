@@ -24,6 +24,14 @@ export function formatPrice(value: number, currency = "USD"): string {
   }
 }
 
+/** Match the price axis and OHLC readout without displaying provider float noise. */
+export function chartPriceDigits(symbol: string, close: number): number {
+  const magnitude = Math.abs(close);
+  const smallPriceDigits = magnitude > 0 && magnitude < 1 ? Math.ceil(-Math.log10(magnitude)) + 2 : 2;
+  const fxDigits = symbol.endsWith("JPY=X") ? 3 : symbol.endsWith("=X") ? 5 : 2;
+  return Math.min(12, Math.max(smallPriceDigits, fxDigits));
+}
+
 export function formatPercent(value: number): string {
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(2)}%`;
