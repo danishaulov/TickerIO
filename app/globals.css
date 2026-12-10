@@ -333,9 +333,6 @@ body {
 .site-masthead { border-block-end-color:var(--border-strong); }
 .site-tablet-nav { background:var(--bg-elev); animation:nav-unfold .22s ease-out both; transform-origin:top; }
 @keyframes nav-unfold { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
-.asset-price-header { background:linear-gradient(100deg,var(--panel),color-mix(in srgb,var(--panel) 93%,var(--accent))); border-inline-start:3px solid var(--accent); }
-.asset-navigation { padding:7px 9px; border:1px solid var(--border); background:var(--bg-elev); border-radius:var(--radius-sm); }
-.asset-navigation nav a:hover { background:var(--panel-2); color:var(--accent); }
 @media (prefers-reduced-motion: reduce) { .site-tablet-nav { animation:none; } }
 
 

@@ -31,6 +31,12 @@ const markets = [
   { code:"JPM", symbol:"JPM", name:"ג׳יי פי מורגן", unit:"דולר למניה", kind:"מניה" },
   { code:"JNJ", symbol:"JNJ", name:"ג׳ונסון אנד ג׳ונסון", unit:"דולר למניה", kind:"מניה" },
 ] as const;
+const categories = [
+  { label: "הכול", kind: null }, { label: "מדדים", kind: "מדד מניות" },
+  { label: "מניות", kind: "מניה" }, { label: "קריפטו", kind: "קריפטו" },
+  { label: "סחורות", kind: "חוזה עתידי" }, { label: "מט״ח", kind: "מט״ח" },
+] as const;
+type MarketKind = typeof categories[number]["kind"];
 const batchSymbols = markets.map(({ symbol }) => normalizeSymbol(symbol));
 const ranges = [{ key:"1mo", label:"חודש" }, { key:"3mo", label:"3 חודשים" }, { key:"1y", label:"שנה" }] as const;
 const dateFormat = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", timeZone:"Asia/Jerusalem" });
@@ -108,7 +114,12 @@ function PricePlot({ candles, name, precision }: { candles: Candle[]; name: stri
 export function MarketFront() {
   const [selected, setSelected] = useState(0);
   const [period, setPeriod] = useState<typeof ranges[number]["key"]>("1mo");
+  const [category, setCategory] = useState<MarketKind>(null);
   const active = markets[selected];
+  function chooseCategory(kind: MarketKind) {
+    setCategory(kind);
+    if (kind && active.kind !== kind) setSelected(markets.findIndex(asset => asset.kind === kind));
+  }
   const reduced = useReducedMotion();
   const quotes = useBatchQuotes("front-markets", batchSymbols);
   const candles = useCandles(active.symbol, period, "1d");
@@ -164,9 +175,14 @@ export function MarketFront() {
 
       <section id="market-assets" className="front-benchmarks" aria-labelledby="front-assets-title">
         <div className="front-strip-heading"><h2 id="front-assets-title">מדדים ונכסים</h2><span>{quotes.data?.stale ? "נתונים שמורים" : "שינוי לעומת הסגירה הקודמת"}</span></div>
-        <div className="front-selection">
+        <div className="front-categories" role="group" aria-label="סוג נכס">
+          {categories.map(({ label, kind }) => <button key={label} type="button" aria-pressed={kind === category}
+            aria-controls="front-assets-grid" onClick={() => chooseCategory(kind)}>{label}</button>)}
+        </div>
+        <div className="front-selection" id="front-assets-grid">
           <LayoutGroup id="front-selection">
             {markets.map((asset, index) => {
+              if (category && asset.kind !== category) return null;
               const value = quotes.data?.quotes.find(quote => quote.symbol === batchSymbols[index]);
               return <button type="button" key={asset.code} aria-pressed={index === selected} onClick={() => setSelected(index)}>
                 {selected === index && <motion.span aria-hidden="true" className="front-active-indicator"

@@ -1,6 +1,8 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { useDesktopLayout } from "@/lib/use-desktop-layout";
+import { useNearViewport } from "./useNearViewport";
 import { useHydrated } from "@/lib/use-hydrated";
 import {
   DndContext,
@@ -26,7 +28,6 @@ import {
 } from "@/lib/hooks";
 import { useWidgetOrder, reconcileOrder, DEFAULT_ORDER } from "@/store/useWidgetOrder";
 import { UI } from "@/lib/i18n/he";
-import { Reveal } from "@/components/ui/Reveal";
 import { SortableWidget } from "./SortableWidget";
 import { DashboardNavigation } from "./DashboardNavigation";
 import { PriceHeader } from "@/components/widgets/PriceHeader";
@@ -49,20 +50,26 @@ import { Skeleton } from "@/components/ui/Skeleton";
 export function DashboardClient({ symbol }: { symbol: string }) {
   const quoteQ = useQuote(symbol);
   const reportsQ = useAssetReports(symbol);
-  const candlesQ = useCandles(symbol);
-  const overviewQ = useOverview(symbol);
-  const newsQ = useNews(symbol);
-  const fundQ = useFundamentals(symbol);
-  const profileQ = useProfile(symbol);
-  const calQ = useCalendar();
+  const desktop = useDesktopLayout();
+  const candlesQ = useCandles(symbol, "1d", "5m", desktop);
+  const [marketDataRef, marketDataReady] = useNearViewport();
+  const overviewQ = useOverview(symbol, marketDataReady);
+  const [newsRef, newsReady] = useNearViewport();
+  const [fundamentalsRef, fundamentalsReady] = useNearViewport();
+  const [profileRef, profileReady] = useNearViewport();
+  const [peersRef, peersReady] = useNearViewport();
+  const newsQ = useNews(symbol, newsReady);
+  const fundQ = useFundamentals(symbol, fundamentalsReady);
+  const profileQ = useProfile(symbol, profileReady);
+  const calQ = useCalendar(marketDataReady);
   const isEquity = quoteQ.data?.assetClass === "equity" && !symbol.endsWith("=F");
-  const peersQ = usePeers(symbol, isEquity);
+  const peersQ = usePeers(symbol, isEquity && peersReady);
 
   // Live price ticks via SSE → patches the quote cache in place.
   usePriceStream(symbol);
 
   const quote = quoteQ.data;
-  const spark = candlesQ.data?.candles.map((c) => c.c) ?? [];
+  const spark = useMemo(() => candlesQ.data?.candles.map(c => c.c) ?? [], [candlesQ.data]);
   // Reorderable right-rail widgets (persisted). Default order pre-mount to avoid
   // hydration mismatch, then switch to the user's saved order.
   const storedOrder = useWidgetOrder((s) => s.order);
@@ -85,31 +92,29 @@ export function DashboardClient({ symbol }: { symbol: string }) {
 
   const ov = overviewQ.data;
   const widgetNodes: Record<string, ReactNode> = {
-    performance: <TimeframePanel rows={ov?.timeframes.rows} currency={ov?.timeframes.currency} loading={overviewQ.isLoading} />,
+    performance: <TimeframePanel rows={ov?.timeframes.rows} currency={ov?.timeframes.currency} loading={overviewQ.isPending} />,
     keystats: <KeyStats quote={quote} loading={quoteQ.isLoading} />,
-    feargreed: <FearGreedGauge score={ov?.sentiment.score} source={ov?.sentiment.source} loading={overviewQ.isLoading} />,
+    feargreed: <FearGreedGauge score={ov?.sentiment.score} source={ov?.sentiment.source} loading={overviewQ.isPending} />,
     trendbias: (
       <TrendBiasIndicator
         bias={ov?.trendBias.bias}
         technical={ov?.trendBias.technical}
         sentiment={ov?.trendBias.sentiment}
         label={ov?.trendBias.label}
-        loading={overviewQ.isLoading}
+        loading={overviewQ.isPending}
       />
     ),
-    calendar: <EconomicCalendar events={calQ.data?.events} source={calQ.data?.source} loading={calQ.isLoading} />,
+    calendar: <EconomicCalendar events={calQ.data?.events} source={calQ.data?.source} loading={calQ.isPending} />,
   };
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6">
-      <Reveal>
-        <PriceHeader
-          quote={quote}
-          spark={spark}
-          loading={quoteQ.isLoading}
-          error={quoteQ.error instanceof Error ? quoteQ.error.message : null}
-        />
-      </Reveal>
+      <PriceHeader
+        quote={quote}
+        spark={spark}
+        loading={quoteQ.isLoading}
+        error={quoteQ.error instanceof Error ? quoteQ.error.message : null}
+      />
 
       <DashboardNavigation symbol={symbol} isEquity={isEquity} />
 
@@ -131,23 +136,23 @@ export function DashboardClient({ symbol }: { symbol: string }) {
           {quote && !!reportsQ.data?.filings?.length && <FilingChart key={symbol} symbol={symbol} currency={quote.currency}
             tz={quote.exchangeTz} filings={reportsQ.data.filings} />}
           <ReportComparison symbol={symbol} enabled={!!reportsQ.data?.cik} />
-          <section id="profile" aria-label="אודות הנכס" className="dashboard-section">
-            <AssetProfileCard data={profileQ.data} display={quote?.display ?? symbol} loading={profileQ.isLoading} />
+          <section ref={profileRef} id="profile" aria-label="אודות הנכס" className="dashboard-section">
+            <AssetProfileCard data={profileQ.data} display={quote?.display ?? symbol} loading={profileQ.isPending} />
           </section>
-          <section id="fundamentals" aria-label="ניתוח פונדמנטלי" className="dashboard-section">
-            <FundamentalAnalysis data={fundQ.data} loading={fundQ.isLoading} />
+          <section ref={fundamentalsRef} id="fundamentals" aria-label="ניתוח פונדמנטלי" className="dashboard-section">
+            <FundamentalAnalysis data={fundQ.data} loading={fundQ.isPending} />
           </section>
           {isEquity && (
-            <Reveal delay={0.12}>
-              <PeerComparison data={peersQ.data} loading={peersQ.isLoading} />
-            </Reveal>
+            <div ref={peersRef}>
+              <PeerComparison data={peersQ.data} loading={peersQ.isPending} />
+            </div>
           )}
-          <section id="news" aria-label="חדשות" className="dashboard-section">
+          <section ref={newsRef} id="news" aria-label="מאמרים על הנכס" className="dashboard-section">
             <NewsFeed
               symbol={symbol}
               items={newsQ.data?.items}
               sources={newsQ.data?.sources}
-              loading={newsQ.isLoading}
+              loading={newsQ.isPending}
               failed={newsQ.isError}
             />
           </section>
@@ -156,7 +161,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
         {/* Right — reorderable widget rail */}
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={verticalListSortingStrategy}>
-            <aside id="market-data" aria-label="נתונים ומגמות" className="dashboard-section flex min-w-0 flex-col gap-5">
+            <aside ref={marketDataRef} id="market-data" aria-label="נתונים ומגמות" className="dashboard-section flex min-w-0 flex-col gap-5">
               {order.map((id) => (
                 <SortableWidget key={id} id={id}>
                   {widgetNodes[id]}

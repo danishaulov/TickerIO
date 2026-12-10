@@ -108,12 +108,12 @@ export function usePriceStream(symbol: string, enabled = true) {
  * cache so the Sectors/Crypto/Commodities tabs don't collide. Refetches on a
  * relaxed cadence — discovery boards don't need tick-level freshness.
  */
-export function useBatchQuotes(key: string, symbols: string[], enabled = true) {
+export function useBatchQuotes(key: string, symbols: string[], enabled = true, refreshMs = 60_000) {
   return useQuery({
     queryKey: ["batch-quotes", key, ...symbols],
     queryFn: () => fetchBatchQuotes(symbols),
     enabled: enabled && symbols.length > 0,
-    refetchInterval: 60_000,
+    refetchInterval: refreshMs,
     staleTime: 30_000,
   });
 }
@@ -126,8 +126,8 @@ export function candleQuery(symbol: string, range = "1d", interval = "5m") {
   };
 }
 
-export function useCandles(symbol: string, range = "1d", interval = "5m") {
-  return useQuery(candleQuery(symbol, range, interval));
+export function useCandles(symbol: string, range = "1d", interval = "5m", enabled = true) {
+  return useQuery({ ...candleQuery(symbol, range, interval), enabled });
 }
 
 export function useTimeframes(symbol: string) {
@@ -140,8 +140,9 @@ export function useTimeframes(symbol: string) {
 
 /** Consolidated read: timeframes + sentiment + trend-bias from one daily-candle
  *  fetch (replaces three separate dashboard requests). */
-export function useOverview(symbol: string) {
+export function useOverview(symbol: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["overview", symbol],
     queryFn: () => fetchOverview(symbol),
     refetchInterval: 60_000,
@@ -164,8 +165,9 @@ export function useAssetReports(symbol: string) {
   });
 }
 
-export function useNews(symbol: string) {
+export function useNews(symbol: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["news", symbol],
     queryFn: () => fetchNews(symbol),
     refetchInterval: 300_000,
@@ -173,8 +175,9 @@ export function useNews(symbol: string) {
 }
 
 /** Hebrew fundamental analysis — pillars + composite + news impact. */
-export function useFundamentals(symbol: string) {
+export function useFundamentals(symbol: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["fundamentals", symbol],
     queryFn: () => fetchFundamentals(symbol),
     staleTime: 600_000,
@@ -198,8 +201,9 @@ export function useScreener() {
   return useQuery({ queryKey: ["screener"], queryFn: fetchScreener, staleTime: 3_600_000, retry: 1 });
 }
 
-export function useProfile(symbol: string) {
+export function useProfile(symbol: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["profile", symbol],
     queryFn: () => fetchProfile(symbol),
     // Descriptions are near-static; keep them fresh for an hour, retry once.
@@ -219,6 +223,6 @@ export function useArticleSummary(symbol: string, item: NewsItem, enabled: boole
   });
 }
 
-export function useCalendar() {
-  return useQuery({ queryKey: ["calendar"], queryFn: fetchCalendar, refetchInterval: 3_600_000 });
+export function useCalendar(enabled = true) {
+  return useQuery({ queryKey: ["calendar"], queryFn: fetchCalendar, enabled, refetchInterval: 3_600_000 });
 }

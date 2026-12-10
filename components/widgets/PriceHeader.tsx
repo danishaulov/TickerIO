@@ -1,109 +1,88 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { QuoteResponse } from "@/lib/api";
 import { formatPrice, formatPercent, formatSignedPrice, direction } from "@/lib/format";
-import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WatchStar } from "@/components/WatchStar";
 import { AlertButton } from "@/components/AlertButton";
-import { UI, assetClassHe, relTimeHe } from "@/lib/i18n/he";
+import { UI, assetClassHe } from "@/lib/i18n/he";
 import { Sparkline } from "./Sparkline";
 
-export function PriceHeader({
-  quote,
-  spark,
-  loading,
-  error,
-}: {
-  quote?: QuoteResponse;
-  spark: number[];
-  loading: boolean;
-  error?: string | null;
+const timestamp = new Intl.DateTimeFormat("he-IL", {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem",
+});
+
+export function PriceHeader({ quote, spark, loading, error }: {
+  quote?: QuoteResponse; spark: number[]; loading: boolean; error?: string | null;
 }) {
   if (loading && !quote) {
-    return (
-      <section className="panel p-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="mt-3 h-4 w-56" />
-        <Skeleton className="mt-5 h-12 w-64" />
-      </section>
-    );
+    return <section className="panel asset-price-header" aria-busy="true" aria-label="טוען מחיר">
+      <div><Skeleton className="h-8 w-36" /><Skeleton className="mt-3 h-4 w-44" /></div>
+      <Skeleton className="h-14 w-full max-w-64" />
+    </section>;
   }
-
   if (!quote) {
-    return (
-      <section className="panel p-6">
-        <h1 className="text-2xl font-bold">{UI.couldntLoadSymbol}</h1>
-        <p className="mt-2 text-sm text-[var(--fg-muted)]">
-          {error ?? UI.noData}. {UI.tryAnother}
-        </p>
-      </section>
-    );
+    return <section className="panel p-6">
+      <h1 className="text-2xl font-bold">{UI.couldntLoadSymbol}</h1>
+      <p className="mt-2 text-sm text-[var(--fg-muted)]">{UI.noData}. {UI.tryAnother}</p>
+    </section>;
   }
 
-  const dir = direction(quote.changePct);
-  const up = dir !== "down";
-  const color = up ? "var(--up)" : "var(--down)";
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  const tone = direction(quote.changePct);
+  const Icon = tone === "up" ? ArrowUpRight : tone === "down" ? ArrowDownRight : Minus;
   const currency = quote.currency || "USD";
+  const isIndex = quote.assetClass === "index";
+  const priceText = (value: number) => isIndex ? indexPoints.format(value) : formatPrice(value, currency);
+  const changeText = isIndex ? signedPoints.format(quote.change) : formatSignedPrice(quote.change, currency);
+  const asOf = Date.parse(quote.asOf);
+  const { dayLow, dayHigh } = quote;
+  const unit = isIndex ? "נקודות מדד" : currency;
 
   return (
-    <section className="panel asset-price-header p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 dir="ltr" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{quote.display}</h1>
-            <span
-              className="rounded-md border px-2 py-0.5 text-xs font-semibold tracking-wide text-[var(--fg-muted)]"
-              style={{ borderColor: "var(--border-strong)" }}
-            >
-              {assetClassHe(quote.assetClass)}
-            </span>
-            {quote.stale || error ? (
-              <span className="text-xs font-semibold" style={{ color: "var(--warn)" }}>
-                {UI.delayed}
-              </span>
-            ) : (
-              <span className="text-xs font-medium text-[var(--fg-muted)]">מחיר אחרון</span>
-            )}
+    <section className="panel asset-price-header" aria-labelledby="quote-symbol">
+      <div className="quote-heading">
+        <span className="quote-identity">
+          {quote.symbol.endsWith("=F") ? "חוזה עתידי" : assetClassHe(quote.assetClass)}
+          {quote.exchange && <> · <bdi>{quote.exchange}</bdi></>}
+        </span>
+        <h1 id="quote-symbol" className="font-display"><bdi>{quote.display}</bdi></h1>
+        <p><bdi>{quote.name}</bdi></p>
+      </div>
+      <div className="quote-actions">
+        <AlertButton symbol={quote.symbol} price={quote.price} currency={currency} />
+        <WatchStar symbol={quote.symbol} />
+      </div>
+      <div className="quote-market">
+        <div className="quote-current">
+          <span className="quote-label">מחיר אחרון · <bdi>{unit}</bdi></span>
+          <strong className="quote-price font-mono-num">{priceText(quote.price)}</strong>
+          <div className="quote-change" data-direction={tone}>
+            <bdi className="quote-change-pill" dir="ltr"><Icon size={15} aria-hidden="true" />{formatPercent(quote.changePct)}</bdi>
+            <bdi dir="ltr">{changeText}</bdi>
+            <span>{UI.vsPrevClose}</span>
           </div>
-          <p className="mt-1 text-sm text-[var(--fg-muted)]">
-            {quote.name}
-            {quote.exchange ? ` · ${quote.exchange}` : ""}
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-end gap-3">
-            <AnimatedNumber
-              value={quote.price}
-              format={(n) => formatPrice(n, currency)}
-              className="font-mono-num text-3xl font-semibold leading-none sm:text-4xl"
-            />
-            <div dir="ltr" className="flex items-center gap-2 pb-1" style={{ color }}>
-              <span className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold tabular" style={{ background: up ? "var(--up-soft)" : "var(--down-soft)" }}>
-                <Icon size={14} strokeWidth={2.5} />
-                {formatPercent(quote.changePct)}
-              </span>
-              <span className="font-mono-num text-sm">{formatSignedPrice(quote.change, currency)}</span>
-            </div>
+        </div>
+        {spark.length > 1 && <div className="quote-spark" dir="ltr" aria-hidden="true">
+          <Sparkline data={spark} up={spark[spark.length - 1] >= spark[0]} width={200} height={46} />
+        </div>}
+        {dayLow != null && dayHigh != null && dayLow <= dayHigh && <div className="quote-range">
+          <span className="quote-label">טווח מסחר יומי</span>
+          <div className="quote-extremes" dir="ltr">
+            <bdi aria-label={`נמוך יומי ${priceText(dayLow)}`}>{priceText(dayLow)}</bdi>
+            <span aria-hidden="true">–</span>
+            <bdi aria-label={`גבוה יומי ${priceText(dayHigh)}`}>{priceText(dayHigh)}</bdi>
           </div>
-          <p className="mt-2 text-xs" style={{ color: "var(--fg-dim)" }}>
-            {UI.vsPrevClose} · {quote.source} · {relTimeHe(quote.asOf)}
-          </p>
-        </div>
-
-        <div className="ms-auto flex min-w-0 max-w-full items-center gap-3">
-          {spark.length > 1 ? (
-            <span dir="ltr" className="min-w-0 w-40 sm:w-64 [&_svg]:w-full">
-              <Sparkline data={spark} up={up} width={260} height={64} />
-            </span>
-          ) : (
-            <Skeleton className="h-16 w-40 sm:w-64" />
-          )}
-          <AlertButton symbol={quote.symbol} price={quote.price} currency={currency} />
-          <WatchStar symbol={quote.symbol} />
-        </div>
+        </div>}
+      </div>
+      <div className="quote-source">
+        <bdi>{quote.source}</bdi>
+        {Number.isFinite(asOf) && <time dateTime={quote.asOf}>{timestamp.format(asOf)} · שעון ישראל</time>}
+        {(quote.stale || error) && <strong>{UI.delayed}</strong>}
       </div>
     </section>
   );
 }
+
+const indexPoints = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signedPoints = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });

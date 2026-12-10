@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
-import { Camera, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Settings2, Trash2, Undo2, X } from "lucide-react";
+import { Camera, ChevronDown, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Settings2, Trash2, Undo2, X } from "lucide-react";
 import { useCandles } from "@/lib/hooks";
 import {
   chartHistory, chartIntervals, chartTypes, chartWindow, comparisonSymbols, drawingBar, drawingNames, isIntraday, isTwoPoint,
@@ -78,6 +78,8 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const pendingFocus = useRef<AnchoredDrawing>(undefined);
   const [cursorBar, setCursorBar] = useState<Omit<ChartBar, "volume">>();
   const pointer = useRef<{ point: ChartPoint; x: number; y: number } | null>(null);
+  const toolsId = useId();
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [tool, setTool] = useState<DrawingTool>("cursor");
   const selection = useDrawingSelection(host, parts, tool === "cursor" && bars.length > 0, analysis.drawings, byTime, analysis.magnet, changeDrawings);
   const [first, setFirst] = useState<ChartPoint>();
@@ -194,6 +196,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
     setFirst(undefined);
     parts.current?.drawing.setDraft();
     setTool(next);
+    if (next !== "cursor") setToolsOpen(false);
   }
 
   function pointAt(event: ReactPointerEvent<HTMLDivElement>): ChartPoint | undefined {
@@ -353,45 +356,51 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
           chooseTool("cursor");
           if (parts.current) applyWindow(parts.current.chart, bars, range);
         }}><RotateCcw size={16} aria-hidden /></button>
-        <div className="native-tools-group" role="group" aria-label="כלי ציור">
-          <button type="button" aria-pressed={tool === "cursor"} aria-label="ניווט בגרף" onClick={() => chooseTool("cursor")}><Crosshair size={16} aria-hidden /></button>
-          <button type="button" aria-pressed={tool === "trend"} disabled={!available} onClick={() => chooseTool("trend")}><PencilLine size={15} aria-hidden /> קו מגמה</button>
-          <button type="button" aria-pressed={tool === "level"} disabled={!available} onClick={() => chooseTool("level")}><Minus size={16} aria-hidden /> קו אופקי</button>
+        <button type="button" className="native-tools-toggle" aria-controls={toolsId}
+          aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>
+          כלי גרף <ChevronDown size={15} aria-hidden />
+        </button>
+        <ChartIndicatorPicker analysis={analysis} update={update} />
+        <div id={toolsId} className="native-advanced-tools" data-open={toolsOpen}>
+          <div className="native-tools-group" role="group" aria-label="כלי ציור">
+            <button type="button" aria-pressed={tool === "cursor"} aria-label="ניווט בגרף" onClick={() => chooseTool("cursor")}><Crosshair size={16} aria-hidden /></button>
+            <button type="button" aria-pressed={tool === "trend"} disabled={!available} onClick={() => chooseTool("trend")}><PencilLine size={15} aria-hidden /> קו מגמה</button>
+            <button type="button" aria-pressed={tool === "level"} disabled={!available} onClick={() => chooseTool("level")}><Minus size={16} aria-hidden /> קו אופקי</button>
+            <details className="native-indicators">
+              <summary>עוד כלי ציור</summary>
+              <div className="native-indicator-panel native-picker-panel">
+                {moreTools.map(item => <button key={item} disabled={!available} type="button" aria-pressed={tool === item}
+                  onClick={event => { chooseTool(item); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{drawingNames[item]}</button>)}
+              </div>
+            </details>
+            <button type="button" aria-pressed={tool === "measure"} disabled={!available} onClick={() => chooseTool("measure")}><Ruler size={16} aria-hidden /> מדידה</button>
+            <button type="button" aria-pressed={analysis.magnet} title="הצמדה לנר" onClick={() => update(state => ({ ...state, magnet: !state.magnet }))}>
+              <Magnet size={16} aria-hidden /> הצמדה
+            </button>
+          </div>
           <details className="native-indicators">
-            <summary>עוד כלי ציור</summary>
-            <div className="native-indicator-panel native-picker-panel">
-              {moreTools.map(item => <button key={item} disabled={!available} type="button" aria-pressed={tool === item}
-                onClick={event => { chooseTool(item); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{drawingNames[item]}</button>)}
+            <summary>תצוגה</summary>
+            <div className="native-indicator-panel native-display-panel">
+              <label>סוג גרף<select value={analysis.type} onChange={event => {
+                const type = event.target.value as ChartType;
+                update(state => ({ ...state, type }));
+              }}>{chartTypes.map(type => <option value={type} key={type}>{typeLabels[type]}</option>)}</select></label>
+              <label>סולם מחיר<select value={mode} onChange={event => {
+                const priceMode = event.target.value as PriceMode;
+                update(state => ({ ...state, priceMode }));
+              }}>{priceModes.map(item => <option value={item} key={item} disabled={item === "log" && !supportsLog}>{modeLabels[item]}</option>)}</select></label>
+              {!supportsLog && bars.length > 0 && <p>סולם לוגריתמי זמין במחירים חיוביים.</p>}
             </div>
           </details>
-          <button type="button" aria-pressed={tool === "measure"} disabled={!available} onClick={() => chooseTool("measure")}><Ruler size={16} aria-hidden /> מדידה</button>
-          <button type="button" aria-pressed={analysis.magnet} title="הצמדה לנר" onClick={() => update(state => ({ ...state, magnet: !state.magnet }))}>
-            <Magnet size={16} aria-hidden /> הצמדה
-          </button>
+          <ChartComparisonPicker symbol={symbol} peers={peerSymbols}
+            onAdd={peer => update(state => ({ ...state, comparisons: comparisonSymbols([...state.comparisons, peer], symbol) }))}
+            onRemove={peer => update(state => ({ ...state, comparisons: state.comparisons.filter(item => item !== peer) }))} />
+          <button type="button" onClick={() => { chooseTool("cursor"); setDirectEdit(undefined); manager.current?.showModal(); }}>ציורים ({analysis.drawings.length})</button>
+          <button type="button" aria-label="בטל שינוי בציור" title="בטל שינוי בציור" disabled={!canUndo} onClick={() => moveHistory("undo")}><Undo2 size={16} aria-hidden /></button>
+          <button type="button" aria-label="בצע מחדש שינוי בציור" title="בצע מחדש שינוי בציור" disabled={!canRedo} onClick={() => moveHistory("redo")}><Redo2 size={16} aria-hidden /></button>
+          <button type="button" disabled={!replayAvailable} aria-pressed={tool === "replay"} onClick={() => chooseTool("replay")}>שחזור</button>
+          <button type="button" aria-label="הורד תמונת גרף" title="הורד תמונת גרף" disabled={!available} onClick={exportImage}><Camera size={16} aria-hidden /></button>
         </div>
-        <details className="native-indicators">
-          <summary>תצוגה</summary>
-          <div className="native-indicator-panel native-display-panel">
-            <label>סוג גרף<select value={analysis.type} onChange={event => {
-              const type = event.target.value as ChartType;
-              update(state => ({ ...state, type }));
-            }}>{chartTypes.map(type => <option value={type} key={type}>{typeLabels[type]}</option>)}</select></label>
-            <label>סולם מחיר<select value={mode} onChange={event => {
-              const priceMode = event.target.value as PriceMode;
-              update(state => ({ ...state, priceMode }));
-            }}>{priceModes.map(item => <option value={item} key={item} disabled={item === "log" && !supportsLog}>{modeLabels[item]}</option>)}</select></label>
-            {!supportsLog && bars.length > 0 && <p>סולם לוגריתמי זמין במחירים חיוביים.</p>}
-          </div>
-        </details>
-        <ChartIndicatorPicker analysis={analysis} update={update} />
-        <ChartComparisonPicker symbol={symbol} peers={peerSymbols}
-          onAdd={peer => update(state => ({ ...state, comparisons: comparisonSymbols([...state.comparisons, peer], symbol) }))}
-          onRemove={peer => update(state => ({ ...state, comparisons: state.comparisons.filter(item => item !== peer) }))} />
-        <button type="button" onClick={() => { chooseTool("cursor"); setDirectEdit(undefined); manager.current?.showModal(); }}>ציורים ({analysis.drawings.length})</button>
-        <button type="button" aria-label="בטל שינוי בציור" title="בטל שינוי בציור" disabled={!canUndo} onClick={() => moveHistory("undo")}><Undo2 size={16} aria-hidden /></button>
-        <button type="button" aria-label="בצע מחדש שינוי בציור" title="בצע מחדש שינוי בציור" disabled={!canRedo} onClick={() => moveHistory("redo")}><Redo2 size={16} aria-hidden /></button>
-        <button type="button" disabled={!replayAvailable} aria-pressed={tool === "replay"} onClick={() => chooseTool("replay")}>שחזור</button>
-        <button type="button" aria-label="הורד תמונת גרף" title="הורד תמונת גרף" disabled={!available} onClick={exportImage}><Camera size={16} aria-hidden /></button>
       </div>
 
       <div className="native-chart-readout" aria-label="נתוני הנר ואינדיקטורים פעילים">

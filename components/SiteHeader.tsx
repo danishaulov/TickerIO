@@ -63,7 +63,7 @@ export function SiteHeader({ showSearch = true, showTape = true }: { showSearch?
           </Link>)}
         </nav>
       </div>}
-      {showTape && <div className="hidden sm:block"><TickerTape /></div>}
+      {showTape && <div className="hidden sm:block sm:min-h-[34px]"><TickerTape /></div>}
     </header>
   );
 }

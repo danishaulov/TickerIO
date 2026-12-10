@@ -280,3 +280,11 @@
   .chart-shell:not(:fullscreen) .chart-panel[data-native]:has(.native-chart[data-panes]):not(:modal) { height: max(640px, 83svh); }
   .native-extra-readout { padding-inline: 6px; }
 }
+
+.native-chart-tools .native-tools-toggle { display:none; }
+.native-advanced-tools { display:contents; }
+@media (max-width:639px) {
+  .native-chart-tools .native-tools-toggle { display:inline-flex; }
+  .native-tools-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
+  .native-advanced-tools[data-open=false] { display:none; }
+}
