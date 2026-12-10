@@ -293,14 +293,15 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
     }, "image/png");
   }
 
-  function focusDrawing(drawing: AnchoredDrawing) {
+  function focusDrawing(drawing: ChartDrawing) {
     selection.select(drawing.id);
-    if (!parts.current || !showDrawingWindow(parts.current.chart, bars, drawing, interval)) {
+    if (drawing.kind !== "level" && (!parts.current || !showDrawingWindow(parts.current.chart, bars, drawing, interval))) {
       pendingFocus.current = drawing;
       replay.stop();
       update(state => ({ ...state, range: "max", interval: "1wk" }));
     }
     manager.current?.close();
+    host.current?.focus({ preventScroll: true });
   }
 
   const available = bars.length > 1 || (replay.active && bars.length === 1);

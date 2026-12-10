@@ -28,6 +28,8 @@ describe("ticker news", () => {
 
   it.each([
     ["^GSPC", "Wall Street braces for holiday shopping season"],
+    ["^GSPC", "מדד S&P 500 SHARIAH INDUSTRY EXCLUSIONS INDEX: שער, הרכב וגרף"],
+    ["^GSPC", "את מדד S&P 500 מכיר כל משקיע. סטארטאפ פיתח מדד חדש לקריפטו"],
     ["^IXIC", "Nasdaq-100 rebalances as Palantir joins"],
     ["^DJI", "Dow Inc announces sale of chemical plant"],
     ["SI=F", "Skater wins Olympic silver medal"],
@@ -35,6 +37,8 @@ describe("ticker news", () => {
     ["AAPL", "Apple crop harvest begins in Washington state"],
     ["AMZN", "Amazon rainforest has its warmest year"],
     ["ETH", "Bitcoin slips after spot ETF outflows"],
+    ["GOOGL", "Crypto stocks rally as Google report eases quantum computing fears"],
+    ["GOOGL", "הביטקוין חזר מעל 50 אלף דולר אחרי מחקר קוונטי של גוגל"],
     ["EURUSD", "US dollar rises against the Japanese yen"],
   ])("rejects a story unrelated to %s", (symbol, headline) => {
     expect(mentionsAsset(article(headline), resolveSymbol(symbol))).toBe(false);
@@ -52,5 +56,11 @@ describe("ticker news", () => {
     expect(isRecentMarketStory(article("S&P 500 year in review", { publishedAt: "2026-12-01T12:00:00Z" }), now)).toBe(false);
     expect(isRecentMarketStory(article("S&P 500 rally", { publishedAt: "2026-12-12T12:00:00Z" }), now)).toBe(false);
     expect(isRecentMarketStory(article("תוכנית חיסכון נוספת עם הריבית הגבוהה ביותר"), now)).toBe(false);
+  });
+
+  it("drops publisher archives and promotional research pages", () => {
+    expect(isRecentMarketStory(article("גוגל - חדשות, דוחות וניתוחים על מניית גוגל - עמוד 172"), now)).toBe(false);
+    expect(isRecentMarketStory(article("גוגל דיפמיינד"), now)).toBe(false);
+    expect(isRecentMarketStory(article("EdTech Market Forecast to Grow, Profiling Alphabet, Microsoft and 22 Other Key Players"), now)).toBe(false);
   });
 });

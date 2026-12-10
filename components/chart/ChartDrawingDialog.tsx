@@ -28,7 +28,7 @@ type Props = {
   onSave: (drawing: ChartDrawing, editing: boolean) => void;
   onRemove: (id: string) => void;
   onVisibility: (id: string) => void;
-  onFocus: (drawing: Exclude<ChartDrawing, { kind: "level" }>) => void;
+  onFocus: (drawing: ChartDrawing) => void;
 };
 
 export function ChartDrawingDialog({ dialog, symbol, drawings, timeline, directEdit, onClose, onSave, onRemove, onVisibility, onFocus }: Props) {
@@ -54,7 +54,7 @@ export function ChartDrawingDialog({ dialog, symbol, drawings, timeline, directE
           </p>
         </div>
         <div className="native-drawing-actions">
-          {item.kind !== "level" && timeline.length > 1 && <button type="button" className="control" onClick={() => onFocus(item)}>הצגה בגרף</button>}
+          {!item.style?.hidden && timeline.length > 1 && <button type="button" className="control" onClick={() => onFocus(item)}>הצגה בגרף</button>}
           <button type="button" className="control" aria-label={`עריכת ציור ${i + 1}`} onClick={() => setEditId(item.id)}>עריכה</button>
           <button type="button" className="control" aria-label={`${item.style?.hidden ? "הצגת" : "הסתרת"} ציור ${i + 1}`} onClick={() => onVisibility(item.id)}>
             {item.style?.hidden ? "הצגה" : "הסתרה"}

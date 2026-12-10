@@ -4,6 +4,9 @@ import type { ResolvedSymbol } from "@/lib/markets/symbol";
 import type { NewsItem } from "@/lib/types";
 
 const consumerHeadline = /ת[ו]?כנית\s+ח[י]?סכון|ח[י]?סכון לכל ילד|פיקדון בנקאי|ריבית משכנתא|כרטיסי? אשראי|קרן השתלמות|high.yield savings|savings? (?:plans?|accounts?|rates?)|retirement accounts?|mortgage rates|best credit cards/i;
+const listingHeadline = /עמוד\s+\d+\s*$|כל הכתבות והמידע|חדשות,\s*דוחות וניתוחים על|שער,\s*הרכב וגרף|מידע על מניות,\s*בורסה ושוק ההון|\b(?:stock|share) price,\s*(?:news|quote|chart)\b/i;
+const marketResearchPromo = /\b(?:market (?:forecast|size|report|research|outlook)|industry analysis)\b.*\b(?:key players|profiling|CAGR|through 20\d\d)\b/i;
+const marketMove = /\b(?:rall(?:y|ies|ied)|gains?|rises?|climbs?|jumps?|drops?|falls?|slides?|sinks?|slips?|surges?|reclaims?|recovers?)\b|(?:חזר|חזרה) (?:מעל|מתחת)|מזנק|נופל|ממריא|צונח|התאושש|נחלש|נסחר|ירד|עלתה?|עלה|טיפס/iu;
 const aliases: Record<string, string[]> = {
   AAPL: ["Apple", "iPhone", "אייפון"],
   AMZN: ["Amazon", "Amazon Web Services"],
@@ -78,24 +81,36 @@ export function assetNewsTerms(asset: ResolvedSymbol, providerName?: string) {
 
 export function isRecentMarketStory(item: NewsItem, now = Date.now()): boolean {
   const age = now - Date.parse(item.publishedAt);
-  return item.kind !== "event" && age >= 0 && age < 7 * 86_400_000 && !consumerHeadline.test(item.headline);
+  const words = item.headline.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  return item.kind !== "event" && age >= 0 && age < 7 * 86_400_000 && words >= 3
+    && !consumerHeadline.test(item.headline) && !listingHeadline.test(item.headline) && !marketResearchPromo.test(item.headline);
 }
 
 export function mentionsAsset(item: NewsItem, asset: ResolvedSymbol, providerName?: string): boolean {
   const title = normalize(item.headline);
+  const parts = title.match(/^(.+?)\s+(?:as|after|following|amid|due to|אחרי|לאחר|בעקבות|על רקע)\s+(.+)$/iu);
+  const names = assetNewsTerms(asset, providerName);
   const display = (CRYPTO_OVERRIDES[asset.symbol]?.display ?? asset.display).replace(/^\^/, "");
   const commodity = asset.symbol.endsWith("=F");
-  const tickerMatch = /^[A-Z][A-Z0-9./-]*$/.test(display) && (display.length >= 3 ? hasTerm(title, display, true) : hasTerm(title, "$" + display, true));
-  if (asset.symbol === "^IXIC" && /\bNasdaq 100\b|נאסד'?ק 100/iu.test(title) && !/\bNasdaq Composite\b|נאסד'?ק קומפוזיט/iu.test(title)) return false;
-  if (!commodity && tickerMatch) return true;
+  if (asset.symbol === "^GSPC" && /\bS&P ?500 (?:Shariah|Sharia|ESG|Dividend Aristocrats)\b/iu.test(title)) return false;
+  if (/^את מדד .+ מכיר כל משקיע/iu.test(title)) return false;
 
-  return assetNewsTerms(asset, providerName).some(name => {
-    if (!hasTerm(title, name)) return false;
-    if (commodity && (name === COMMODITY_NAMES[asset.symbol] && !name.includes(" ") || ambiguousCommodity.test(name))) {
-      return !unrelatedMetal.test(title) && commodityContext.test(normalize(title + " " + (item.description ?? "")));
-    }
-    if (name === "Dow" && /\bDow Inc\b/i.test(title)) return false;
-    if (ambiguousMarket.has(name.toLowerCase())) return ambiguousCompany[asset.symbol]?.test(title) ?? false;
-    return true;
-  });
+  function namesAsset(clause: string) {
+    if (asset.symbol === "^IXIC" && /\bNasdaq 100\b|נאסד'?ק 100/iu.test(clause) && !/\bNasdaq Composite\b|נאסד'?ק קומפוזיט/iu.test(clause)) return false;
+    if (!commodity && /^[A-Z][A-Z0-9./-]*$/.test(display) && hasTerm(clause, display.length >= 3 ? display : "$" + display, true)) return true;
+    return names.some(name => {
+      if (!hasTerm(clause, name)) return false;
+      if (commodity && (name === COMMODITY_NAMES[asset.symbol] && !name.includes(" ") || ambiguousCommodity.test(name))) {
+        return !unrelatedMetal.test(title) && commodityContext.test(normalize(title + " " + (item.description ?? "")));
+      }
+      if (name === "Dow" && /\bDow Inc\b/i.test(clause)) return false;
+      if (ambiguousMarket.has(name.toLowerCase())) return ambiguousCompany[asset.symbol]?.test(clause) ?? false;
+      return true;
+    });
+  }
+
+  if (parts && marketMove.test(parts[1]) && !namesAsset(parts[1])) {
+    return marketMove.test(parts[2]) && namesAsset(parts[2]);
+  }
+  return namesAsset(title);
 }
