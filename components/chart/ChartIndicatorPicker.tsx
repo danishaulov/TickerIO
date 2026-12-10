@@ -54,18 +54,20 @@ export function ChartIndicatorPicker({ analysis, update }: {
             update(state => ({ ...state, [key]: enabled }));
           }} />{studyLabel(key, analysis)}</label>
           {analysis[key] && settings[key]?.map(({ key, label, min = 2, max = 300, step = 1 }) => (
-            <label className="native-indicator-period" key={key}>{label}
-              <input type="number" min={min} max={max} step={step} inputMode={step === 1 ? "numeric" : "decimal"}
-                key={analysis[key]} defaultValue={analysis[key]}
-                onBlur={event => {
-                  const value = parseStudyNumber(event.currentTarget.valueAsNumber, analysis[key], min, max, step);
-                  event.currentTarget.value = String(value);
-                  if (value !== analysis[key]) update(state => ({ ...state, [key]: value }));
-                }}
-                onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-              <button type="button" className="native-study-reset" hidden={analysis[key] === emptyAnalysis[key]}
-                onClick={() => update(state => ({ ...state, [key]: emptyAnalysis[key] }))}>איפוס</button>
-            </label>
+            <div className="native-indicator-setting" key={key}>
+              <label className="native-indicator-period">{label}
+                <input type="number" min={min} max={max} step={step} inputMode={step === 1 ? "numeric" : "decimal"}
+                  key={analysis[key]} defaultValue={analysis[key]}
+                  onBlur={event => {
+                    const value = parseStudyNumber(event.currentTarget.valueAsNumber, analysis[key], min, max, step);
+                    event.currentTarget.value = String(value);
+                    if (value !== analysis[key]) update(state => ({ ...state, [key]: value }));
+                  }}
+                  onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+              </label>
+              {analysis[key] !== emptyAnalysis[key] && <button type="button" className="native-study-reset" aria-label={"איפוס " + label}
+                onClick={() => update(state => ({ ...state, [key]: emptyAnalysis[key] }))}>איפוס</button>}
+            </div>
           ))}
         </div>)}
       </fieldset>)}

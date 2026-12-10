@@ -224,9 +224,9 @@
   background: var(--bg-elev);
 }
 .native-study-item + .native-study-item { border-block-start: 1px solid var(--border); }
-.native-study-item .native-indicator-period { flex-wrap: wrap; margin-block-end: 5px; font-size: .72rem; color: var(--fg-muted); }
+.native-indicator-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-block-end: 5px; }
+.native-study-item .native-indicator-period { flex-wrap: wrap; font-size: .72rem; color: var(--fg-muted); }
 .native-study-item button.native-study-reset { min-height: 30px; padding: 3px 6px; font-size: .7rem; }
-.native-study-item button[hidden] { display: none; }
 .native-compare-panel { grid-template-columns: 1fr; }
 .native-compare-panel form { display: flex; align-items: flex-end; gap: 8px; }
 .native-compare-panel form label { flex: 1; min-width: 0; display: grid; gap: 4px; }
