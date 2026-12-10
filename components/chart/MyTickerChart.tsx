@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
-import { Camera, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Undo2 } from "lucide-react";
+import { Camera, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Settings2, Trash2, Undo2, X } from "lucide-react";
 import { useCandles } from "@/lib/hooks";
 import {
   chartHistory, chartIntervals, chartTypes, chartWindow, drawingBar, drawingNames, isIntraday, isTwoPoint,
@@ -15,6 +15,7 @@ import { ChartPriceSeries, type ChartBar } from "./ChartPriceSeries";
 import { ChartDrawingDialog } from "./ChartDrawingDialog";
 import { useDrawingHistory } from "./useDrawingHistory";
 import { useChartReplay } from "./useChartReplay";
+import { chartPoint, drawingLocation, inPricePane, useDrawingSelection } from "./useDrawingSelection";
 import { ChartStudies, studyColors, studyNames, type Study } from "./ChartStudies";
 import "./myticker-chart.css";
 
@@ -32,7 +33,6 @@ const studyGroups: { title: string; entries: Study[] }[] = [
   { title: "חלונות נפרדים", entries: ["rsi", "macd"] },
 ];
 const priceDisplay = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 8 });
-const dayKey = (value: number) => new Date(value).toISOString().slice(0, 10);
 const labelDay = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const axisTime = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
@@ -74,12 +74,14 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const { changeDrawings, move: moveHistory, canUndo, canRedo } = useDrawingHistory(update);
   const host = useRef<HTMLDivElement>(null);
   const manager = useRef<HTMLDialogElement>(null);
+  const [directEdit, setDirectEdit] = useState<string>();
   const parts = useRef<ChartParts | null>(null);
   const lastView = useRef<string | null>(null);
   const pendingFocus = useRef<AnchoredDrawing>(undefined);
   const [cursorBar, setCursorBar] = useState<Omit<ChartBar, "volume">>();
   const pointer = useRef<{ point: ChartPoint; x: number; y: number } | null>(null);
   const [tool, setTool] = useState<DrawingTool>("cursor");
+  const selection = useDrawingSelection(host, parts, tool === "cursor" && bars.length > 0, analysis.drawings, byTime, analysis.magnet, changeDrawings);
   const [first, setFirst] = useState<ChartPoint>();
   const [measurement, setMeasurement] = useState<Measurement>();
   const supportsLog = bars.length > 0 && bars.every(bar => bar.low > 0);
@@ -115,7 +117,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
         grid: { vertLines: { color: border }, horzLines: { color: border } },
         rightPriceScale: { borderColor: border },
       });
-      drawing.setColors(document.documentElement.dataset.theme !== "light");
+      drawing.setColors(document.documentElement.dataset.theme !== "light", panel);
     }
     theme();
     window.addEventListener("tickerio-theme-change", theme);
@@ -184,6 +186,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
 
   function chooseTool(next: DrawingTool) {
     pointer.current = null;
+    selection.clear();
     setFirst(undefined);
     parts.current?.drawing.setDraft();
     setTool(next);
@@ -192,20 +195,8 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   function pointAt(event: ReactPointerEvent<HTMLDivElement>): ChartPoint | undefined {
     const p = parts.current;
     if (!p) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const scale = p.chart.timeScale();
-    if (x < 0 || x >= scale.width() || y < 0 || y >= (p.chart.panes()[0]?.getHeight() ?? 0)) return;
-    const time = scale.coordinateToTime(x);
-    const price = p.prices.active.coordinateToPrice(y);
-    if (typeof time === "number" && price !== null && Number.isFinite(price)) {
-      const bar = byTime.get(time);
-      const options = analysis.magnet && bar ? [bar.open, bar.high, bar.low, bar.close] : [price];
-      const distance = (value: number) => Math.abs((p.prices.active.priceToCoordinate(value) ?? y) - y);
-      const value = options.reduce((a, b) => distance(a) <= distance(b) ? a : b);
-      return { day: dayKey(time * 1000), timestamp: time, price: Number(value.toPrecision(10)) };
-    }
+    const point = drawingLocation(event);
+    if (inPricePane(p.chart, point)) return chartPoint(p, point, byTime, analysis.magnet);
   }
 
   function clearMeasurement() {
@@ -262,13 +253,31 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   }
 
   function chartKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && tool !== "cursor") chooseTool("cursor");
-    if (!(event.ctrlKey || event.metaKey) || (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+    if (event.target instanceof HTMLElement && event.target.closest("dialog, input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Escape") {
+      if (tool !== "cursor") chooseTool("cursor");
+      else if (selection.selected) selection.clear();
+    }
+    if (event.target === host.current && selection.selected) {
+      if (event.key === "Delete") removeDrawing(selection.selected.id);
+      if (event.key === "Enter") editDrawing(selection.selected.id);
+    }
+    if (!(event.ctrlKey || event.metaKey)) return;
     const key = event.key.toLowerCase();
     if (key === "z" || key === "y") {
       event.preventDefault();
       moveHistory(key === "y" || event.shiftKey ? "redo" : "undo");
     }
+  }
+
+  function editDrawing(id: string) {
+    selection.cancelDrag();
+    setDirectEdit(id);
+    manager.current?.showModal();
+  }
+
+  function removeDrawing(id: string) {
+    changeDrawings(items => items.filter(item => item.id !== id));
   }
 
   function exportImage() {
@@ -285,6 +294,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   }
 
   function focusDrawing(drawing: AnchoredDrawing) {
+    selection.select(drawing.id);
     if (!parts.current || !showDrawingWindow(parts.current.chart, bars, drawing, interval)) {
       pendingFocus.current = drawing;
       replay.stop();
@@ -299,12 +309,13 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const measuredStart = measurement ? bars.findIndex(bar => bar.time === measurement.from.timestamp) : -1;
   const measuredEnd = measurement ? bars.findIndex(bar => bar.time === measurement.to.timestamp) : -1;
   const measuredBars = measuredStart >= 0 && measuredEnd >= 0 ? Math.abs(measuredStart - measuredEnd) : undefined;
-  const recent = cursorBar ?? bars.at(-1);
+  const recent = cursorBar && byTime.get(cursorBar.time) || bars.at(-1);
   const activeStudies = (Object.keys(studyNames) as Study[]).filter(key => analysis[key]);
   const hint = tool === "replay" ? "בחרו בגרף את הנר שממנו יתחיל השחזור." :
     tool === "level" || tool === "horizontalRay" ? "בחרו נקודת מחיר על הגרף." :
     tool !== "cursor" ? first ? "בחרו את נקודת הסיום." : "גררו בין שתי נקודות בגרף, או בחרו אותן בלחיצה." :
-    "הציורים וההגדרות נשמרים בדפדפן הזה לפי טיקר.";
+    selection.selected ? "גררו את הציור להזזה או את הידיות לשינוי נקודת עיגון." :
+      "לחצו על ציור כדי לערוך אותו. השינויים נשמרים בדפדפן לפי טיקר.";
 
   return (
     <div className="native-chart" onKeyDown={chartKeys} data-panes={analysis.rsi && analysis.macd ? "two" : analysis.rsi || analysis.macd ? "one" : undefined}>
@@ -389,7 +400,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
             </label>}
           </div>
         </details>
-        <button type="button" onClick={() => { chooseTool("cursor"); manager.current?.showModal(); }}>ציורים ({analysis.drawings.length})</button>
+        <button type="button" onClick={() => { chooseTool("cursor"); setDirectEdit(undefined); manager.current?.showModal(); }}>ציורים ({analysis.drawings.length})</button>
         <button type="button" aria-label="בטל שינוי בציור" title="בטל שינוי בציור" disabled={!canUndo} onClick={() => moveHistory("undo")}><Undo2 size={16} aria-hidden /></button>
         <button type="button" aria-label="בצע מחדש שינוי בציור" title="בצע מחדש שינוי בציור" disabled={!canRedo} onClick={() => moveHistory("redo")}><Redo2 size={16} aria-hidden /></button>
         <button type="button" disabled={!replayAvailable} aria-pressed={tool === "replay"} onClick={() => chooseTool("replay")}>שחזור</button>
@@ -423,7 +434,26 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
       </div>}
 
       <div className="native-price-pane">
-        <div ref={host} dir="ltr" className="native-chart-canvas" tabIndex={0} role="img" aria-label={`גרף ${typeLabels[analysis.type]} של ${symbol}`} />
+        <div ref={host} dir="ltr" className="native-chart-canvas" tabIndex={0} role="img" aria-label={`גרף ${typeLabels[analysis.type]} של ${symbol}`}
+          {...selection.handlers}
+          onDoubleClick={event => {
+            if (tool !== "cursor" || !selection.selected || !parts.current) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const hit = parts.current.drawing.drawingAt({ x: event.clientX - rect.left, y: event.clientY - rect.top }, 7);
+            if (hit?.drawing.id === selection.selected.id) editDrawing(hit.drawing.id);
+          }} />
+        {available && selection.selected && <div className="native-selection" role="group" aria-label="עריכת הציור שנבחר">
+          <strong>{drawingNames[selection.selected.kind]}</strong>
+          <button type="button" className="control" aria-label="הגדרות ציור" title="הגדרות ציור" onClick={() => editDrawing(selection.selected!.id)}>
+            <Settings2 size={17} aria-hidden />
+          </button>
+          <button type="button" className="control" aria-label="מחיקת הציור שנבחר" title="מחיקת הציור שנבחר" onClick={() => removeDrawing(selection.selected!.id)}>
+            <Trash2 size={17} aria-hidden />
+          </button>
+          <button type="button" className="control" aria-label="ביטול בחירת הציור" title="ביטול בחירת הציור" onClick={selection.clear}>
+            <X size={17} aria-hidden />
+          </button>
+        </div>}
         {available && tool !== "cursor" && <div className="native-draw-overlay"
           onPointerDown={start} onPointerMove={move} onPointerUp={finish}
           onPointerLeave={() => parts.current?.drawing.setDraft()}
@@ -444,9 +474,10 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
       </div>
 
       <ChartDrawingDialog dialog={manager} symbol={symbol} drawings={analysis.drawings} timeline={bars.map(bar => bar.time)}
+        directEdit={directEdit} onClose={() => setDirectEdit(undefined)}
         onFocus={focusDrawing}
         onSave={(drawing, editing) => changeDrawings(items => editing ? items.map(item => item.id === drawing.id ? drawing : item) : [...items, drawing])}
-        onRemove={id => changeDrawings(items => items.filter(item => item.id !== id))}
+        onRemove={removeDrawing}
         onVisibility={id => changeDrawings(items => items.map(item => item.id === id ? { ...item, style: { ...item.style, hidden: !item.style?.hidden } } : item))}
       />
     </div>

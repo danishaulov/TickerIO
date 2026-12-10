@@ -148,6 +148,7 @@ export function DashboardClient({ symbol }: { symbol: string }) {
               items={newsQ.data?.items}
               sources={newsQ.data?.sources}
               loading={newsQ.isLoading}
+              failed={newsQ.isError}
             />
           </section>
         </div>

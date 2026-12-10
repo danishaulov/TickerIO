@@ -174,11 +174,18 @@ export async function getDecryptNews(): Promise<NewsItem[]> {
 }
 
 
-export async function getHebrewNews(symbol: string, name?: string): Promise<NewsItem[]> {
-  const term = name ? '"' + name + '" OR "' + symbol + '"' : '"' + symbol + '"';
-  const query = "(" + term + ") (site:globes.co.il OR site:calcalist.co.il OR site:themarker.com OR site:bizportal.co.il) when:7d";
-  const url = "https://news.google.com/rss/search?" + new URLSearchParams({q: query, hl: "he", gl: "IL", ceid: "IL:he"});
-  return (await directRss(url, "חדשות בעברית", "he", 5)).map(item => ({
-    ...item, headline: item.headline.split(" - " + item.source).join("").trim(), description: undefined,
-  }));
+export async function getAssetSearchNews(terms: string[], locale: "he" | "en"): Promise<NewsItem[]> {
+  if (!terms.length) return [];
+  const sources = locale === "he"
+    ? ["globes.co.il", "calcalist.co.il", "themarker.com", "bizportal.co.il"]
+    : ["reuters.com", "cnbc.com", "marketwatch.com", "coindesk.com", "fxstreet.com"];
+  const names = terms.slice(0, 5).map(term => '"' + term.replace(/["\r\n]/g, " ").trim() + '"').join(" OR ");
+  const query = "(" + names + ") (" + sources.map(domain => "site:" + domain).join(" OR ") + ") when:7d";
+  const region = locale === "he" ? { hl: "he", gl: "IL", ceid: "IL:he" } : { hl: "en-US", gl: "US", ceid: "US:en" };
+  const url = "https://news.google.com/rss/search?" + new URLSearchParams({ q: query, ...region });
+  return (await directRss(url, locale === "he" ? "חדשות בעברית" : "Google News", "asset-" + locale, 12)).map(item => {
+    const suffix = " - " + item.source;
+    const headline = item.headline.endsWith(suffix) ? item.headline.slice(0, -suffix.length).trim() : item.headline;
+    return { ...item, headline, description: undefined };
+  });
 }

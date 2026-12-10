@@ -23,21 +23,29 @@ type Props = {
   symbol: string;
   drawings: ChartDrawing[];
   timeline: readonly number[];
+  directEdit?: string;
+  onClose: () => void;
   onSave: (drawing: ChartDrawing, editing: boolean) => void;
   onRemove: (id: string) => void;
   onVisibility: (id: string) => void;
   onFocus: (drawing: Exclude<ChartDrawing, { kind: "level" }>) => void;
 };
 
-export function ChartDrawingDialog({ dialog, symbol, drawings, timeline, onSave, onRemove, onVisibility, onFocus }: Props) {
+export function ChartDrawingDialog({ dialog, symbol, drawings, timeline, directEdit, onClose, onSave, onRemove, onVisibility, onFocus }: Props) {
   const [editId, setEditId] = useState<string>();
-  const editing = drawings.find(drawing => drawing.id === editId);
-  return <dialog ref={dialog} className="native-drawings-dialog" aria-labelledby="native-drawings-title" onClose={() => setEditId(undefined)}>
+  const editing = drawings.find(drawing => drawing.id === (directEdit ?? editId));
+  function endEditing() {
+    if (directEdit) dialog.current?.close();
+    else setEditId(undefined);
+  }
+
+  return <dialog ref={dialog} className="native-drawings-dialog" aria-labelledby="native-drawings-title"
+    onClose={() => { setEditId(undefined); onClose(); }}>
     <div className="native-drawings-heading">
-      <h3 id="native-drawings-title">ציורים בגרף <bdi>{symbol}</bdi></h3>
+      <h3 id="native-drawings-title">{directEdit ? "הגדרות ציור" : <>ציורים בגרף <bdi>{symbol}</bdi></>}</h3>
       <button type="button" className="control" aria-label="סגירת ציורים" onClick={() => dialog.current?.close()}><X size={17} aria-hidden /></button>
     </div>
-    {drawings.length ? <ul className="native-drawing-list">
+    {!directEdit && (drawings.length ? <ul className="native-drawing-list">
       {drawings.map((item, i) => <li key={item.id}>
         <div>
           <strong>{drawingNames[item.kind]}</strong>{item.style?.hidden && <span className="native-hidden-drawing"> מוסתר</span>}
@@ -54,10 +62,11 @@ export function ChartDrawingDialog({ dialog, symbol, drawings, timeline, onSave,
           <button type="button" className="control" aria-label={`מחיקת ציור ${i + 1}`} onClick={() => onRemove(item.id)}>מחיקה</button>
         </div>
       </li>)}
-    </ul> : <p className="my-3 text-sm text-[var(--fg-muted)]">אין ציורים שמורים לטיקר הזה.</p>}
+    </ul> : <p className="my-3 text-sm text-[var(--fg-muted)]">אין ציורים שמורים לטיקר הזה.</p>)}
+    {directEdit && !editing && <p role="status" className="my-3 text-sm text-[var(--fg-muted)]">הציור שנבחר אינו זמין.</p>}
 
-    {(timeline.length > 1 || editing) && <DrawingForm key={editing?.id ?? "new"} drawing={editing} timeline={timeline}
-      onCancel={() => setEditId(undefined)} onSave={drawing => { onSave(drawing, !!editing); setEditId(undefined); }} />}
+    {(editing || (!directEdit && timeline.length > 1)) && <DrawingForm key={editing?.id ?? "new"} drawing={editing} timeline={timeline}
+      onCancel={endEditing} onSave={drawing => { onSave(drawing, !!editing); endEditing(); }} />}
   </dialog>;
 }
 

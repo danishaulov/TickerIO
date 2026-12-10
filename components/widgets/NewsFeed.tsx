@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { CalendarClock, ChevronDown, ExternalLink, FileText } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText } from "lucide-react";
 import type { NewsItem } from "@/lib/types";
 import { useArticleSummary } from "@/lib/hooks";
 import { UI, relTimeHe } from "@/lib/i18n/he";
@@ -14,13 +14,8 @@ const newsDate = new Intl.DateTimeFormat("he-IL", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem",
 });
 
-function impactColor(impact?: NewsItem["impact"]): string {
-  return impact === "High" ? "var(--down)" : impact === "Medium" ? "var(--warn)" : "var(--accent)";
-}
-
 function sourceTint(source: string): string {
   if (source === "CoinDesk") return "#f7931a";
-  if (source === "Forex Factory") return "var(--warn)";
   if (source === "FXStreet") return "#e0457b";
   return "var(--accent)";
 }
@@ -81,7 +76,7 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
             rel="noopener noreferrer"
             className="block text-sm leading-snug text-[var(--fg)] group-hover:text-white"
           >
-            <bdi>{item.headline}</bdi>
+            <bdi lang={item.originalLanguage}>{item.headline}</bdi>
           </a>
           {item.originalHeadline && <details className="mt-1 text-xs text-[var(--fg-muted)]">
             <summary className="cursor-pointer">כותרת המקור</summary>
@@ -89,6 +84,7 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
           </details>}
           <p className="mt-0.5 flex items-center gap-1.5 text-xs" style={{ color: "var(--fg-dim)" }}>
             <span style={{ color: sourceTint(item.source) }}>{item.source}</span>
+            {item.originalLanguage && <span>· באנגלית</span>}
             <span>· <time dateTime={item.publishedAt} title={newsDate.format(new Date(item.publishedAt)) + " לפי שעון ישראל"}>{rel(item.publishedAt)}</time></span>
             <ExternalLink size={11} className="opacity-0 transition-opacity group-hover:opacity-100" />
           </p>
@@ -118,49 +114,20 @@ function NewsRow({ symbol, item }: { symbol: string; item: NewsItem }) {
   );
 }
 
-function EventRow({ item }: { item: NewsItem }) {
-  return (
-    <li>
-      <a
-        href={item.url || "#"}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex gap-3 rounded-lg p-2 transition-colors hover:bg-[var(--panel-2)]"
-      >
-        <CalendarClock size={15} className="mt-0.5 shrink-0" style={{ color: impactColor(item.impact) }} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm leading-snug text-[var(--fg)] group-hover:text-white">
-            <span
-              className="me-1.5 rounded px-1 py-0.5 text-[10px] font-semibold"
-              style={{ color: impactColor(item.impact), background: "var(--panel-2)" }}
-            >
-              {UI.event}
-            </span>
-            {item.headline}
-          </p>
-          <p className="mt-0.5 text-xs" style={{ color: "var(--fg-dim)" }}>
-            <span style={{ color: sourceTint(item.source) }}>{item.source}</span>
-            <span> · {rel(item.publishedAt)}</span>
-          </p>
-        </div>
-      </a>
-    </li>
-  );
-}
-
 export function NewsFeed({
   symbol,
   items,
   sources,
   loading,
+  failed,
 }: {
   symbol: string;
   items?: NewsItem[];
   sources?: string[];
   loading: boolean;
+  failed?: boolean;
 }) {
-  const hebrew = (items ?? []).filter(item => !item.originalLanguage);
-  const originals = (items ?? []).filter(item => item.originalLanguage);
+  const articles = (items ?? []).filter(item => item.kind !== "event");
   return (
     <WidgetCard
       title={UI.latestNews}
@@ -178,36 +145,21 @@ export function NewsFeed({
             <Skeleton key={i} className="h-10 w-full" />
           ))}
         </div>
-      ) : !items || items.length === 0 ? (
+      ) : !articles.length ? (
         <p className="text-sm" style={{ color: "var(--fg-dim)" }}>
-          {UI.noNews}
+          {failed ? "לא הצלחנו לטעון את הכתבות כרגע." : "אין כרגע כתבות עדכניות שעוסקות בנכס הזה."}
         </p>
       ) : (
         <ul className="space-y-1">
-          {hebrew.map((item) =>
-            item.kind === "event" ? (
-              <EventRow key={item.id} item={item} />
-            ) : (
-              <NewsRow key={item.id} symbol={symbol} item={item} />
-            ),
-          )}
+          {articles.map(item => <NewsRow key={item.id} symbol={symbol} item={item} />)}
         </ul>
       )}
 
-      {originals.length > 0 && (
-        <details className="mt-3 rounded-lg border border-[var(--border)] p-2">
-          <summary className="cursor-pointer text-sm text-[var(--fg-muted)]">
-            ידיעות שזמינות באנגלית ({originals.length})
-          </summary>
-          <ul className="mt-2 space-y-1">
-            {originals.map(item => <NewsRow key={item.id} symbol={symbol} item={item} />)}
-          </ul>
-        </details>
+      {!!articles.length && (
+        <p className="mt-3 text-[11px]" style={{ color: "var(--fg-dim)" }}>
+          {UI.tapToSummarize}
+        </p>
       )}
-
-      <p className="mt-3 text-[11px]" style={{ color: "var(--fg-dim)" }}>
-        {UI.tapToSummarize}
-      </p>
     </WidgetCard>
   );
 }

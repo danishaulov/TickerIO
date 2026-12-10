@@ -62,6 +62,29 @@
 
 .native-price-pane { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .native-chart-canvas { position: absolute; inset: 0; }
+.native-chart-canvas[data-drawing-cursor="move"] { cursor: move; }
+.native-chart-canvas[data-drawing-cursor="handle"] { cursor: grab; }
+.native-chart-canvas:active[data-drawing-cursor="handle"] { cursor: grabbing; }
+.native-selection {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 4px 12px #0002;
+}
+.native-selection strong { padding-inline: 8px 4px; font-size: .78rem; }
+.native-selection button { display: grid; place-items: center; min-width: 36px; min-height: 36px; padding: 0; }
+@media (pointer: coarse) {
+  .native-selection button { min-width: 44px; min-height: 44px; }
+}
 .native-draw-overlay { position: absolute; inset: 0; z-index: 2; cursor: crosshair; touch-action: none; }
 .native-chart-state { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; color: var(--fg-muted); background: var(--panel); text-align: center; }
 .native-chart-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; padding: 6px 10px; font-size: .68rem; color: var(--fg-muted); }

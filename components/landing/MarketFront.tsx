@@ -118,7 +118,7 @@ export function MarketFront() {
   const hasChart = !!first && !!last && last.t > first.t;
   const percent = hasChart && first.c > 0 ? (last.c / first.c - 1) * 100 : undefined;
   const precision = active.code === "EUR/USD" ? fx : number;
-  const stories = (news.data?.items ?? []).filter(item => item.kind !== "event" && !item.originalLanguage);
+  const stories = (news.data?.items ?? []).filter(item => item.kind !== "event");
   const detail = "/" + encodeURIComponent(active.symbol);
 
   return (
@@ -190,9 +190,9 @@ export function MarketFront() {
               exit={reduced ? undefined : {opacity:0,x:-8}} transition={{duration:.17}}>
               {news.isPending ? <p className="front-loading" role="status">טוענים כותרות…</p> :
                 stories.length ? <ul>{stories.slice(0, 4).map(item => <li key={item.id}>
-                  <div className="front-article-meta"><span>{item.source}</span><time dateTime={item.publishedAt}>{newsTime.format(new Date(item.publishedAt))}</time></div>
-                  <a href={item.url} target="_blank" rel="noopener noreferrer"><bdi>{item.headline}</bdi><ArrowDownLeft size={16} /></a>
-                </li>)}</ul> : <p className="front-loading">{news.isError ? "לא הצלחנו לטעון את החדשות." : "אין כרגע כותרות זמינות בעברית לנכס הזה."}</p>}
+                    <div className="front-article-meta"><span>{item.source}{item.originalLanguage && " · באנגלית"}</span><time dateTime={item.publishedAt}>{newsTime.format(new Date(item.publishedAt))}</time></div>
+                    <a href={item.url} target="_blank" rel="noopener noreferrer"><bdi lang={item.originalLanguage}>{item.headline}</bdi><ArrowDownLeft size={16} /></a>
+                  </li>)}</ul> : <p className="front-loading">{news.isError ? "לא הצלחנו לטעון את החדשות." : "אין כרגע כתבות עדכניות שעוסקות בנכס הזה."}</p>}
             </motion.div>
           </AnimatePresence>
           <Link href={detail + "#news"} className="front-text-link">כל המאמרים וההסברים <ArrowLeft size={16} /></Link>
