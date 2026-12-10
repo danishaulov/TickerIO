@@ -118,12 +118,16 @@ export function useBatchQuotes(key: string, symbols: string[], enabled = true) {
   });
 }
 
-export function useCandles(symbol: string, range = "1d", interval = "5m") {
-  return useQuery({
+export function candleQuery(symbol: string, range = "1d", interval = "5m") {
+  return {
     queryKey: ["candles", symbol, range, interval],
     queryFn: () => fetchCandles(symbol, range, interval),
     refetchInterval: 60_000,
-  });
+  };
+}
+
+export function useCandles(symbol: string, range = "1d", interval = "5m") {
+  return useQuery(candleQuery(symbol, range, interval));
 }
 
 export function useTimeframes(symbol: string) {

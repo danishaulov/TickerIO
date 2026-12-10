@@ -5,18 +5,21 @@ import { ColorType, HistogramSeries, TickMarkType, createChart, type IChartApi, 
 import { Camera, Crosshair, Magnet, Minus, PencilLine, Redo2, RotateCcw, Ruler, Settings2, Trash2, Undo2, X } from "lucide-react";
 import { useCandles } from "@/lib/hooks";
 import {
-  chartHistory, chartIntervals, chartTypes, chartWindow, drawingBar, drawingNames, isIntraday, isTwoPoint,
+  chartHistory, chartIntervals, chartTypes, chartWindow, comparisonSymbols, drawingBar, drawingNames, isIntraday, isTwoPoint,
   measureMove, priceModes, selectChartInterval, selectChartRange, type ChartDrawing, type ChartInterval,
   type ChartPoint, type ChartRange, type ChartType, type DrawingKind, type Measurement, type PriceMode,
 } from "@/lib/finance/chart-analysis";
+import { heikinAshiCandles } from "@/lib/finance/chart-indicators";
 import { useChartAnalysis } from "./useChartAnalysis";
 import { ChartDrawings } from "./ChartDrawings";
-import { ChartPriceSeries, type ChartBar } from "./ChartPriceSeries";
+import { ChartPriceSeries, priceBars, type ChartBar } from "./ChartPriceSeries";
 import { ChartDrawingDialog } from "./ChartDrawingDialog";
 import { useDrawingHistory } from "./useDrawingHistory";
-import { useChartReplay } from "./useChartReplay";
+import { replaySpeeds, useChartReplay } from "./useChartReplay";
 import { chartPoint, drawingLocation, inPricePane, useDrawingSelection } from "./useDrawingSelection";
-import { ChartStudies, studyColors, studyNames, type Study } from "./ChartStudies";
+import { ChartStudies, paneStudies, studyColors, studyLabel, studyNames, type Study } from "./ChartStudies";
+import { ChartIndicatorPicker } from "./ChartIndicatorPicker";
+import { ChartComparisonLines, ChartComparisonPicker, ChartComparisonReadout, useChartComparison } from "./ChartComparisons";
 import "./myticker-chart.css";
 
 const rangeLabels: Record<ChartRange, string> = {
@@ -28,17 +31,15 @@ const intervalLabels: Record<ChartInterval, string> = {
   "1m": "דקה", "5m": "5 דקות", "15m": "15 דקות", "30m": "30 דקות", "60m": "שעה",
   "1d": "יומי", "1wk": "שבועי", "1mo": "חודשי",
 };
-const studyGroups: { title: string; entries: Study[] }[] = [
-  { title: "על גרף המחיר", entries: ["volume", "average20", "average50", "average200", "ema", "bollinger"] },
-  { title: "חלונות נפרדים", entries: ["rsi", "macd"] },
-];
 const priceDisplay = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 8 });
 const labelDay = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const axisTime = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 const axisDate = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", timeZone: "Asia/Jerusalem" });
 
-const typeLabels: Record<ChartType, string> = { candles: "נרות יפניים", bars: "עמודות OHLC", line: "קו סגירה", area: "אזור" };
+const typeLabels: Record<ChartType, string> = {
+  candles: "נרות יפניים", heikinAshi: "הייקין אשי", bars: "עמודות OHLC", line: "קו סגירה", area: "אזור",
+};
 const modeLabels: Record<PriceMode, string> = { linear: "ליניארי", log: "לוגריתמי", percent: "אחוזים" };
 const moreTools = ["ray", "horizontalRay", "rectangle", "fibonacci"] as const;
 type DrawingTool = DrawingKind | "cursor" | "measure" | "replay";
@@ -50,6 +51,7 @@ type ChartParts = {
   prices: ChartPriceSeries;
   volume: ISeriesApi<"Histogram">;
   studies: ChartStudies;
+  comparisons: ChartComparisonLines;
   drawing: ChartDrawings;
 };
 
@@ -57,19 +59,15 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const { analysis, update, saveFailed } = useChartAnalysis(symbol);
   const { range, interval } = analysis;
   const intraday = isIntraday(interval);
-  const query = useCandles(symbol, chartHistory(range, interval), interval);
-  const history = useMemo(() => {
-    const byTime = new Map<number, ChartBar>();
-    for (const c of query.data?.candles ?? []) {
-      if (![c.t, c.o, c.h, c.l, c.c].every(Number.isFinite) || Math.abs(c.t) > 8.64e15) continue;
-      const time = (intraday ? Math.floor(c.t / 1000) : Math.floor(c.t / 86_400_000) * 86400) as UTCTimestamp;
-      byTime.set(time, { time, open: c.o, high: c.h, low: c.l, close: c.c, volume: Number.isFinite(c.v) && c.v > 0 ? c.v : 0 });
-    }
-    return [...byTime.values()].sort((a, b) => a.time - b.time);
-  }, [intraday, query.data?.candles]);
+  const lookback = chartHistory(range, interval);
+  const query = useCandles(symbol, lookback, interval);
+  const history = useMemo(() => priceBars(query.data?.candles ?? [], intraday), [intraday, query.data?.candles]);
   const replay = useChartReplay(history);
   const bars = replay.bars;
-  const byTime = useMemo(() => new Map(bars.map(bar => [bar.time, bar])), [bars]);
+  const plottedBars = useMemo(() => analysis.type === "heikinAshi" ? heikinAshiCandles(bars) : bars, [analysis.type, bars]);
+  const byTime = useMemo(() => new Map(plottedBars.map(bar => [bar.time, bar])), [plottedBars]);
+  const peerSymbols = useMemo(() => comparisonSymbols(analysis.comparisons, symbol), [analysis.comparisons, symbol]);
+  const comparison = useChartComparison(symbol, peerSymbols, bars, range, interval, lookback);
   const currentBars = useRef<typeof byTime>(new Map());
   const { changeDrawings, move: moveHistory, canUndo, canRedo } = useDrawingHistory(update);
   const host = useRef<HTMLDivElement>(null);
@@ -84,7 +82,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const selection = useDrawingSelection(host, parts, tool === "cursor" && bars.length > 0, analysis.drawings, byTime, analysis.magnet, changeDrawings);
   const [first, setFirst] = useState<ChartPoint>();
   const [measurement, setMeasurement] = useState<Measurement>();
-  const supportsLog = bars.length > 0 && bars.every(bar => bar.low > 0);
+  const supportsLog = plottedBars.length > 0 && plottedBars.every(bar => bar.low > 0);
   const mode = analysis.priceMode === "log" && !supportsLog ? "linear" : analysis.priceMode;
 
   useEffect(() => {
@@ -102,7 +100,8 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: "volume", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: .79, bottom: 0 } });
     const studies = new ChartStudies(chart);
-    parts.current = { chart, prices, volume, studies, drawing };
+    const comparisons = new ChartComparisonLines(chart);
+    parts.current = { chart, prices, volume, studies, drawing, comparisons };
     chart.subscribeCrosshairMove(({ time }) => {
       setCursorBar(typeof time === "number" ? currentBars.current.get(time) : undefined);
     });
@@ -115,6 +114,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
       chart.applyOptions({
         layout: { background: { type: ColorType.Solid, color: panel }, textColor: muted, fontFamily: "Arial, sans-serif", panes: { separatorColor: border, separatorHoverColor: muted } },
         grid: { vertLines: { color: border }, horzLines: { color: border } },
+        leftPriceScale: { borderColor: border },
         rightPriceScale: { borderColor: border },
       });
       drawing.setColors(document.documentElement.dataset.theme !== "light", panel);
@@ -144,12 +144,16 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
           ? labelDay.format(time * 1000) + (intraday ? " · " + axisTime.format(time * 1000) : "") : String(time),
       },
     });
-    p.prices.setData(bars);
+    p.prices.setData(plottedBars);
     p.volume.setData(bars.map(bar => ({
       time: bar.time, value: bar.volume, color: bar.close >= bar.open ? "#15877966" : "#cb594f66",
     })));
     p.drawing.setTimeline(bars.map(bar => bar.time), interval);
-  }, [bars, byTime, interval, intraday]);
+  }, [bars, byTime, plottedBars, interval, intraday]);
+
+  useEffect(() => {
+    parts.current?.comparisons.update(comparison.curves);
+  }, [comparison.curves]);
 
   useEffect(() => {
     const p = parts.current;
@@ -195,7 +199,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   function pointAt(event: ReactPointerEvent<HTMLDivElement>): ChartPoint | undefined {
     const p = parts.current;
     if (!p) return;
-    const point = drawingLocation(event);
+    const point = drawingLocation(event, p.chart);
     if (inPricePane(p.chart, point)) return chartPoint(p, point, byTime, analysis.magnet);
   }
 
@@ -310,7 +314,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
   const measuredStart = measurement ? bars.findIndex(bar => bar.time === measurement.from.timestamp) : -1;
   const measuredEnd = measurement ? bars.findIndex(bar => bar.time === measurement.to.timestamp) : -1;
   const measuredBars = measuredStart >= 0 && measuredEnd >= 0 ? Math.abs(measuredStart - measuredEnd) : undefined;
-  const recent = cursorBar && byTime.get(cursorBar.time) || bars.at(-1);
+  const recent = (cursorBar && byTime.get(cursorBar.time)) || plottedBars.at(-1);
   const activeStudies = (Object.keys(studyNames) as Study[]).filter(key => analysis[key]);
   const hint = tool === "replay" ? "בחרו בגרף את הנר שממנו יתחיל השחזור." :
     tool === "level" || tool === "horizontalRay" ? "בחרו נקודת מחיר על הגרף." :
@@ -319,7 +323,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
       "לחצו על ציור כדי לערוך אותו. השינויים נשמרים בדפדפן לפי טיקר.";
 
   return (
-    <div className="native-chart" onKeyDown={chartKeys} data-panes={analysis.rsi && analysis.macd ? "two" : analysis.rsi || analysis.macd ? "one" : undefined}>
+    <div className="native-chart" onKeyDown={chartKeys} data-panes={paneStudies.some(study => analysis[study]) ? "" : undefined}>
       <div className="native-chart-tools">
         <label className="chart-range-label">טווח
           <select value={range} onChange={event => {
@@ -379,28 +383,10 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
             {!supportsLog && bars.length > 0 && <p>סולם לוגריתמי זמין במחירים חיוביים.</p>}
           </div>
         </details>
-        <details className="native-indicators">
-          <summary>אינדיקטורים</summary>
-          <div className="native-indicator-panel">
-            {studyGroups.map(group => <fieldset key={group.title}>
-              <legend>{group.title}</legend>
-              {group.entries.map(key => (
-                <label key={key}><input type="checkbox" checked={analysis[key]} onChange={event => {
-                  const checked = event.target.checked;
-                  update(state => ({ ...state, [key]: checked }));
-                }} />{key === "ema" ? `EMA ${analysis.emaPeriod}` : studyNames[key]}</label>
-              ))}
-            </fieldset>)}
-            {analysis.ema && <label className="native-indicator-period">מספר נרות ל־EMA
-              <input type="number" min={2} max={300} step={1} inputMode="numeric" key={analysis.emaPeriod}
-                defaultValue={analysis.emaPeriod} onBlur={event => {
-                  const n = event.currentTarget.valueAsNumber;
-                  if (Number.isInteger(n) && n >= 2 && n <= 300) update(state => ({ ...state, emaPeriod: n }));
-                  else event.currentTarget.value = String(analysis.emaPeriod);
-                }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-            </label>}
-          </div>
-        </details>
+        <ChartIndicatorPicker analysis={analysis} update={update} />
+        <ChartComparisonPicker symbol={symbol} peers={peerSymbols}
+          onAdd={peer => update(state => ({ ...state, comparisons: comparisonSymbols([...state.comparisons, peer], symbol) }))}
+          onRemove={peer => update(state => ({ ...state, comparisons: state.comparisons.filter(item => item !== peer) }))} />
         <button type="button" onClick={() => { chooseTool("cursor"); setDirectEdit(undefined); manager.current?.showModal(); }}>ציורים ({analysis.drawings.length})</button>
         <button type="button" aria-label="בטל שינוי בציור" title="בטל שינוי בציור" disabled={!canUndo} onClick={() => moveHistory("undo")}><Undo2 size={16} aria-hidden /></button>
         <button type="button" aria-label="בצע מחדש שינוי בציור" title="בצע מחדש שינוי בציור" disabled={!canRedo} onClick={() => moveHistory("redo")}><Redo2 size={16} aria-hidden /></button>
@@ -411,19 +397,25 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
       <div className="native-chart-readout" aria-label="נתוני הנר ואינדיקטורים פעילים">
         {recent && <div className="native-ohlc">
           <time>{axisDate.format(recent.time * 1000)}{intraday && ` · ${axisTime.format(recent.time * 1000)}`}</time>
+          {analysis.type === "heikinAshi" && <span>מחירים מחושבים</span>}
           {([["פתיחה", "open"], ["גבוה", "high"], ["נמוך", "low"], ["סגירה", "close"]] as const).map(([label, key]) =>
             <span key={key}>{label} <bdi>{priceDisplay.format(recent[key])}</bdi></span>)}
         </div>}
         {!!activeStudies.length && <ul className="native-study-legend">
-          {activeStudies.map(key => <li key={key}><i aria-hidden style={{ backgroundColor: studyColors[key] }} />{key === "ema" ? `EMA ${analysis.emaPeriod}` : studyNames[key]}</li>)}
+          {activeStudies.map(key => <li key={key}><i aria-hidden style={{ backgroundColor: studyColors[key] }} />{studyLabel(key, analysis)}</li>)}
         </ul>}
       </div>
+      <ChartComparisonReadout comparison={comparison} peers={peerSymbols} interval={interval} cursor={cursorBar?.time} />
 
       {(replay.active || measured) && <div className="native-extra-readout">
         {replay.active && <div className="native-replay" role="group" aria-label="שחזור מסחר">
           <strong>שחזור מסחר</strong>
+          <button type="button" className="control" onClick={replay.rewind} disabled={!replay.canRewind}>נר קודם</button>
           <button type="button" className="control" onClick={replay.step} disabled={!replay.canAdvance}>נר הבא</button>
           <button type="button" className="control" onClick={replay.toggle} disabled={!replay.canAdvance}>{replay.playing ? "השהיה" : "נגן"}</button>
+          <label>מהירות <select value={replay.speed} onChange={event => replay.setSpeed(Number(event.target.value))}>
+            {replaySpeeds.map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+          </select></label>
           <button type="button" className="control" onClick={() => { replay.stop(); clearMeasurement(); setCursorBar(undefined); }}>סיום שחזור</button>
         </div>}
         {measured && <div className="native-measure-readout">
@@ -439,8 +431,7 @@ export function MyTickerChart({ symbol }: { symbol: string }) {
           {...selection.handlers}
           onDoubleClick={event => {
             if (tool !== "cursor" || !selection.selected || !parts.current) return;
-            const rect = event.currentTarget.getBoundingClientRect();
-            const hit = parts.current.drawing.drawingAt({ x: event.clientX - rect.left, y: event.clientY - rect.top }, 7);
+            const hit = parts.current.drawing.drawingAt(drawingLocation(event, parts.current.chart), 7);
             if (hit?.drawing.id === selection.selected.id) editDrawing(hit.drawing.id);
           }} />
         {available && selection.selected && <div className="native-selection" role="group" aria-label="עריכת הציור שנבחר">

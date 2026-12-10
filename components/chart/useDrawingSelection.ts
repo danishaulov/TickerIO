@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import type { IChartApi } from "lightweight-charts";
 import { isTwoPoint, type ChartDrawing, type ChartPoint } from "@/lib/finance/chart-analysis";
 import type { ChartDrawings, DrawingCoordinates, DrawingHit } from "./ChartDrawings";
@@ -10,9 +10,9 @@ type Parts = { chart: IChartApi; prices: ChartPriceSeries; drawing: ChartDrawing
 type Edit = DrawingHit & { pointerId: number; start: DrawingCoordinates };
 type DrawingChange = (transform: (items: ChartDrawing[]) => ChartDrawing[]) => void;
 
-export function drawingLocation(event: PointerEvent<HTMLDivElement>): DrawingCoordinates {
+export function drawingLocation(event: MouseEvent<HTMLDivElement>, chart: IChartApi): DrawingCoordinates {
   const { left, top } = event.currentTarget.getBoundingClientRect();
-  return { x: event.clientX - left, y: event.clientY - top };
+  return { x: event.clientX - left - chart.priceScale("left").width(), y: event.clientY - top };
 }
 
 function priceAt(parts: Parts, { x, y }: DrawingCoordinates, bars: ReadonlyMap<number, ChartBar>, magnet: boolean) {
@@ -111,7 +111,7 @@ export function useDrawingSelection(
   function onPointerDownCapture(event: PointerEvent<HTMLDivElement>) {
     const p = parts.current;
     if (!enabled || !p || !event.isPrimary || event.button !== 0) return;
-    const start = drawingLocation(event);
+    const start = drawingLocation(event, p.chart);
     if (!inPricePane(p.chart, start) || (event.target instanceof Element && event.target.closest("a"))) return;
     const hit = p.drawing.drawingAt(start, event.pointerType === "touch" ? 12 : 7);
     if (!hit) {
@@ -129,7 +129,7 @@ export function useDrawingSelection(
   function onPointerMoveCapture(event: PointerEvent<HTMLDivElement>) {
     const p = parts.current;
     if (!p || !enabled || !event.isPrimary) return;
-    const point = drawingLocation(event);
+    const point = drawingLocation(event, p.chart);
     const edit = drag.current;
     if (edit && edit.pointerId === event.pointerId) {
       event.stopPropagation();
@@ -147,7 +147,7 @@ export function useDrawingSelection(
     const p = parts.current;
     if (!edit || edit.pointerId !== event.pointerId || !p) return;
     event.stopPropagation();
-    const point = drawingLocation(event);
+    const point = drawingLocation(event, p.chart);
     cancelDrag();
     if (Math.hypot(point.x - edit.start.x, point.y - edit.start.y) < 4) return;
     const next = relocate(p, edit, point, bars, magnet);

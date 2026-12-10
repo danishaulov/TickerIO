@@ -1,3 +1,7 @@
+import { normalizeSymbol, normalizeSymbols } from "@/lib/symbol-list";
+
+export const chartCompareLimit = 4;
+
 export const chartRanges = {
   "1d": 1, "5d": 5, "2wk": 14, "1mo": 30, "3mo": 90, "6mo": 180,
   ytd: 0, "1y": 365, "2y": 730, "5y": 1826, "10y": 3653, max: Infinity,
@@ -68,7 +72,7 @@ export type ChartDrawing = TwoPointDrawing
   | (DrawingBase & { kind: "level"; price: number })
   | (DrawingBase & { kind: "horizontalRay"; from: ChartPoint });
 export type Measurement = { kind: "measure"; id: string; from: ChartPoint; to: ChartPoint };
-export const chartTypes = ["candles", "bars", "line", "area"] as const;
+export const chartTypes = ["candles", "heikinAshi", "bars", "line", "area"] as const;
 export const priceModes = ["linear", "log", "percent"] as const;
 export type ChartType = typeof chartTypes[number];
 export type PriceMode = typeof priceModes[number];
@@ -88,17 +92,29 @@ export type ChartAnalysis = {
   average20: boolean;
   average50: boolean;
   average200: boolean;
+  comparisons: string[];
   ema: boolean;
   emaPeriod: number;
   bollinger: boolean;
   rsi: boolean;
   macd: boolean;
+  wma: boolean;
+  atr: boolean;
+  stochastic: boolean;
+  rsiPeriod: number;
+  bandsPeriod: number;
+  bandsDeviation: number;
+  wmaPeriod: number;
+  atrPeriod: number;
+  stochasticPeriod: number;
   drawings: ChartDrawing[];
 };
 
 export const emptyAnalysis: ChartAnalysis = {
   range: "3mo", interval: "1d", type: "candles", priceMode: "linear", magnet: false, volume: true, average20: false, average50: false, average200: false,
   ema: false, emaPeriod: 20, bollinger: false, rsi: false, macd: false, drawings: [],
+  comparisons: [], wma: false, atr: false, stochastic: false,
+  rsiPeriod: 14, bandsPeriod: 20, bandsDeviation: 2, wmaPeriod: 20, atrPeriod: 14, stochasticPeriod: 14,
 };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -107,6 +123,16 @@ function record(value: unknown): value is Record<string, unknown> {
 
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+export function parseStudyNumber(value: unknown, fallback: number, min = 2, max = 300, step = 1) {
+  return finite(value) && value >= min && value <= max && Math.abs(value / step - Math.round(value / step)) < 1e-8
+    ? value : fallback;
+}
+
+export function comparisonSymbols(symbols: string[], primary: string) {
+  const self = normalizeSymbol(primary);
+  return normalizeSymbols(symbols.filter(symbol => normalizeSymbol(symbol) !== self), chartCompareLimit);
 }
 
 function point(value: unknown): value is ChartPoint {
@@ -144,12 +170,22 @@ export function parseChartAnalysis(raw: string): ChartAnalysis {
       average20: value.average20 === true,
       average50: value.average50 === true,
       average200: value.average200 === true,
+      comparisons: Array.isArray(value.comparisons)
+        ? normalizeSymbols(value.comparisons.filter((symbol): symbol is string => typeof symbol === "string"), chartCompareLimit) : [],
       ema: value.ema === true,
-      emaPeriod: finite(value.emaPeriod) && Number.isInteger(value.emaPeriod) && value.emaPeriod >= 2 && value.emaPeriod <= 300
-        ? value.emaPeriod : emptyAnalysis.emaPeriod,
+      emaPeriod: parseStudyNumber(value.emaPeriod, emptyAnalysis.emaPeriod),
       bollinger: value.bollinger === true,
       rsi: value.rsi === true,
       macd: value.macd === true,
+      wma: value.wma === true,
+      atr: value.atr === true,
+      stochastic: value.stochastic === true,
+      rsiPeriod: parseStudyNumber(value.rsiPeriod, emptyAnalysis.rsiPeriod),
+      bandsPeriod: parseStudyNumber(value.bandsPeriod, emptyAnalysis.bandsPeriod),
+      bandsDeviation: parseStudyNumber(value.bandsDeviation, emptyAnalysis.bandsDeviation, .5, 5, .1),
+      wmaPeriod: parseStudyNumber(value.wmaPeriod, emptyAnalysis.wmaPeriod),
+      atrPeriod: parseStudyNumber(value.atrPeriod, emptyAnalysis.atrPeriod),
+      stochasticPeriod: parseStudyNumber(value.stochasticPeriod, emptyAnalysis.stochasticPeriod),
       drawings: Array.isArray(value.drawings) ? value.drawings.filter(drawing) : [],
     };
   } catch {

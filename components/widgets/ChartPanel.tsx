@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { ExternalLink, Maximize2, Minimize2 } from "lucide-react";
 import type { AssetClass } from "@/lib/types";
-import { TradingViewChart } from "@/components/chart/TradingViewChart";
+import { TradingViewChart, tradingViewLink } from "@/components/chart/TradingViewChart";
 import { MyTickerChart } from "@/components/chart/MyTickerChart";
 
 const layouts = {
@@ -62,9 +62,14 @@ export function ChartPanel({ symbol, display, assetClass }: { symbol: string; di
       className="chart-panel" data-native={engine === "myticker" ? "" : undefined}
       onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); closeModal(); } }}>
       <div className="chart-toolbar">
-        <strong>גרף מחיר <bdi>{display}</bdi></strong>
+        <div className="chart-title-row">
+          <strong>גרף מחיר <bdi>{display}</bdi></strong>
+          <a className="chart-platform-link" href={tradingViewLink(symbol, display, assetClass)} target="_blank" rel="noopener noreferrer">
+            פתיחה ב־TradingView <ExternalLink size={14} aria-hidden />
+          </a>
+        </div>
         <label>תצוגת גרף <select value={engine} onChange={event => setEngine(event.target.value as typeof engine)}>
-          <option value="myticker">MyTicker</option><option value="tradingview">TradingView</option>
+          <option value="myticker">MyTicker</option><option value="tradingview">TradingView מוטמע</option>
         </select></label>
         {engine === "tradingview" && <label>תצוגה <select value={layout} onChange={event => setLayout(event.target.value as Layout)}>
           {(Object.keys(layouts) as Layout[]).map(key => <option key={key} value={key}>{layouts[key].name}</option>)}

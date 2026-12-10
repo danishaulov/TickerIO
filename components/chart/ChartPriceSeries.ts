@@ -1,10 +1,21 @@
 import { AreaSeries, BarSeries, CandlestickSeries, LineSeries, PriceScaleMode, type IChartApi, type UTCTimestamp } from "lightweight-charts";
 import type { ChartType, PriceMode } from "@/lib/finance/chart-analysis";
+import type { Candle } from "@/lib/types";
 import { ChartDrawings } from "./ChartDrawings";
 
 export type ChartBar = {
   time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number;
 };
+
+export function priceBars(candles: readonly Candle[], intraday: boolean): ChartBar[] {
+  const byTime = new Map<number, ChartBar>();
+  for (const c of candles) {
+    if (![c.t, c.o, c.h, c.l, c.c].every(Number.isFinite) || Math.abs(c.t) > 8.64e15) continue;
+    const time = (intraday ? Math.floor(c.t / 1000) : Math.floor(c.t / 86_400_000) * 86400) as UTCTimestamp;
+    byTime.set(time, { time, open: c.o, high: c.h, low: c.l, close: c.c, volume: Number.isFinite(c.v) && c.v > 0 ? c.v : 0 });
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
+}
 
 const rise = "#158779";
 const fall = "#cb594f";
@@ -33,14 +44,15 @@ export class ChartPriceSeries {
     this.candles.attachPrimitive(drawings);
   }
 
-  get active() { return this[this.type]; }
+  get active() { return this[this.type === "heikinAshi" ? "candles" : this.type]; }
 
   setType(type: ChartType) {
     if (this.type === type) return;
     const prior = this.active;
+    this.type = type;
+    if (this.active === prior) return;
     prior.detachPrimitive(this.drawings);
     prior.setData([]);
-    this.type = type;
     this.applyData();
     this.active.applyOptions({ visible: true });
     this.active.attachPrimitive(this.drawings);
@@ -61,7 +73,8 @@ export class ChartPriceSeries {
   private applyData() {
     this.active.applyOptions({ priceFormat: { type: "price", precision: this.pricePrecision, minMove: 10 ** (-this.pricePrecision) } });
     const t = this.type;
-    if (t === "candles" || t === "bars") this[t].setData(this.data);
+    if (t === "candles" || t === "heikinAshi") this.candles.setData(this.data);
+    else if (t === "bars") this.bars.setData(this.data);
     else this[t].setData(this.data.map(bar => ({ time: bar.time, value: bar.close })));
   }
 }

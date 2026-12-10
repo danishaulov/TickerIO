@@ -39,7 +39,7 @@ const FUTURES_EXCHANGE: Record<string, string> = {
 };
 
 /** Map our resolved symbol → a TradingView symbol. */
-function tvSymbol(symbol: string, display: string, assetClass: AssetClass): string {
+export function tradingViewSymbol(symbol: string, display: string, assetClass: AssetClass): string {
   const root = symbol.endsWith("=F") ? symbol.slice(0, -2) : "";
   const exchange = FUTURES_EXCHANGE[root];
   if (exchange) return `${exchange}:${root}1!`;
@@ -48,6 +48,11 @@ function tvSymbol(symbol: string, display: string, assetClass: AssetClass): stri
   if (assetClass === "forex") return `FX:${display.replace("/", "")}`;
   if (assetClass === "index") return INDEX_MAP[symbol] ?? symbol.replace("^", "");
   return symbol; // equity ticker resolves on TradingView
+}
+
+export function tradingViewLink(symbol: string, display: string, assetClass: AssetClass) {
+  const selected = tradingViewSymbol(symbol, display, assetClass);
+  return "https://www.tradingview.com/chart/?" + new URLSearchParams({ symbol: selected });
 }
 
 let scriptPromise: Promise<void> | null = null;
@@ -89,11 +94,12 @@ export function TradingViewChart({
     let cancelled = false;
     loadScript()
       .then(() => {
-        if (cancelled || !window.TradingView || !ref.current) return;
+        if (cancelled || !ref.current) return;
+        if (!window.TradingView) throw new Error("TradingView script did not initialize");
         ref.current.innerHTML = "";
         new window.TradingView.widget({
           container_id: containerId,
-          symbol: tvSymbol(symbol, display, assetClass),
+          symbol: tradingViewSymbol(symbol, display, assetClass),
           interval,
           autosize: true,
           theme: light ? "light" : "dark",
