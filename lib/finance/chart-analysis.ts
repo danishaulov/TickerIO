@@ -52,13 +52,38 @@ export function chartWindow(first: number, last: number, range: ChartRange) {
 }
 
 export type ChartPoint = { day: string; price: number; timestamp?: number };
-export type ChartDrawing =
-  | { id: string; kind: "trend"; from: ChartPoint; to: ChartPoint }
-  | { id: string; kind: "level"; price: number };
+export const drawingNames = {
+  trend: "קו מגמה", level: "קו אופקי", ray: "קרן מגמה", horizontalRay: "קרן אופקית",
+  rectangle: "מלבן", fibonacci: "פיבונאצ׳י",
+} as const;
+export type DrawingKind = keyof typeof drawingNames;
+export const twoPointKinds = ["trend", "ray", "rectangle", "fibonacci"] as const;
+export type TwoPointKind = typeof twoPointKinds[number];
+export const drawingColors = ["#e35c9f", "#2a957d", "#6486de", "#b7842c", "#e35f4d", "#8a76c8"] as const;
+export type DrawingColor = typeof drawingColors[number];
+export type DrawingStyle = { color?: DrawingColor; width?: 1 | 2 | 3 | 4; hidden?: boolean };
+type DrawingBase = { id: string; style?: DrawingStyle };
+export type TwoPointDrawing = DrawingBase & { kind: TwoPointKind; from: ChartPoint; to: ChartPoint };
+export type ChartDrawing = TwoPointDrawing
+  | (DrawingBase & { kind: "level"; price: number })
+  | (DrawingBase & { kind: "horizontalRay"; from: ChartPoint });
+export type Measurement = { kind: "measure"; id: string; from: ChartPoint; to: ChartPoint };
+export const chartTypes = ["candles", "bars", "line", "area"] as const;
+export const priceModes = ["linear", "log", "percent"] as const;
+export type ChartType = typeof chartTypes[number];
+export type PriceMode = typeof priceModes[number];
+
+export function isTwoPoint(item: ChartDrawing): item is TwoPointDrawing {
+  return "to" in item;
+}
+
 
 export type ChartAnalysis = {
   range: ChartRange;
   interval: ChartInterval;
+  type: ChartType;
+  priceMode: PriceMode;
+  magnet: boolean;
   volume: boolean;
   average20: boolean;
   average50: boolean;
@@ -72,7 +97,7 @@ export type ChartAnalysis = {
 };
 
 export const emptyAnalysis: ChartAnalysis = {
-  range: "3mo", interval: "1d", volume: true, average20: false, average50: false, average200: false,
+  range: "3mo", interval: "1d", type: "candles", priceMode: "linear", magnet: false, volume: true, average20: false, average50: false, average200: false,
   ema: false, emaPeriod: 20, bollinger: false, rsi: false, macd: false, drawings: [],
 };
 
@@ -92,8 +117,15 @@ function point(value: unknown): value is ChartPoint {
 
 function drawing(value: unknown): value is ChartDrawing {
   if (!record(value) || typeof value.id !== "string" || !value.id) return false;
-  return value.kind === "level" ? finite(value.price) :
-    value.kind === "trend" && point(value.from) && point(value.to);
+  if (value.style !== undefined) {
+    const style = value.style;
+    if (!record(style) || (style.color !== undefined && !drawingColors.includes(style.color as DrawingColor)) ||
+      (style.width !== undefined && ![1, 2, 3, 4].includes(style.width as number)) ||
+      (style.hidden !== undefined && typeof style.hidden !== "boolean")) return false;
+  }
+  if (value.kind === "level") return finite(value.price);
+  if (value.kind === "horizontalRay") return point(value.from);
+  return twoPointKinds.includes(value.kind as TwoPointKind) && point(value.from) && point(value.to);
 }
 
 export function parseChartAnalysis(raw: string): ChartAnalysis {
@@ -105,6 +137,9 @@ export function parseChartAnalysis(raw: string): ChartAnalysis {
     const interval = chartIntervals.includes(value.interval as ChartInterval) ? value.interval as ChartInterval : emptyAnalysis.interval;
     return {
       ...selectChartRange(range, interval),
+      type: chartTypes.includes(value.type as ChartType) ? value.type as ChartType : emptyAnalysis.type,
+      priceMode: priceModes.includes(value.priceMode as PriceMode) ? value.priceMode as PriceMode : emptyAnalysis.priceMode,
+      magnet: value.magnet === true,
       volume: typeof value.volume === "boolean" ? value.volume : emptyAnalysis.volume,
       average20: value.average20 === true,
       average50: value.average50 === true,
@@ -146,4 +181,22 @@ export function drawingBar(point: ChartPoint, sorted: readonly number[], interva
   const base = sorted[Math.max(0, lo - 1)];
   if (realtime && point.timestamp === undefined && Math.floor(base / 86400) * 86400 !== day) return null;
   return base;
+}
+
+export function fibonacciLevels(from: number, to: number) {
+  return [0, .236, .382, .5, .618, .786, 1].map(ratio => ({ ratio, price: to + (from - to) * ratio }));
+}
+
+export function measureMove(from: number, to: number) {
+  return { change: to - from, percent: from > 0 ? (to - from) / from * 100 : undefined };
+}
+
+export function rayEndpoint(start: { x: number; y: number }, end: { x: number; y: number }, width: number, height: number) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  if (dx === 0 && dy === 0) return end;
+  const horizontal = dx > 0 ? (width - start.x) / dx : dx < 0 ? -start.x / dx : Infinity;
+  const vertical = dy > 0 ? (height - start.y) / dy : dy < 0 ? -start.y / dy : Infinity;
+  const factor = Math.max(1, Math.min(horizontal, vertical));
+  return { x: start.x + dx * factor, y: start.y + dy * factor };
 }

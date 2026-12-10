@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartHistory, chartWindow, drawingBar, emptyAnalysis, parseChartAnalysis, selectChartInterval, selectChartRange, type ChartAnalysis } from "./chart-analysis";
+import { chartHistory, chartWindow, drawingBar, emptyAnalysis, fibonacciLevels, measureMove, parseChartAnalysis, rayEndpoint, selectChartInterval, selectChartRange, type ChartAnalysis } from "./chart-analysis";
 import { bands, exponentialAverage, movingAverageConvergence, relativeStrength, simpleAverage } from "./chart-indicators";
 
 describe("chart analysis", () => {
@@ -78,5 +78,41 @@ describe("technical indicators", () => {
     expect(result.macd[0].time).toBe(25);
     expect(result.signal[0].time).toBe(33);
     expect(result.histogram.every(item => Math.abs(item.value) < 1e-10)).toBe(true);
+  });
+});
+
+describe("advanced chart drawings", () => {
+  const a = { day: "2026-10-12", price: 100 };
+  const b = { day: "2026-11-02", price: 120 };
+
+  it("restores old levels as well as new drawing types and styles", () => {
+    const drawings: ChartAnalysis["drawings"] = [
+      { id: "old", kind: "level", price: 110 },
+      { id: "ray", kind: "ray", from: a, to: b },
+      { id: "h", kind: "horizontalRay", from: a },
+      { id: "box", kind: "rectangle", from: a, to: b, style: { color: "#2a957d", width: 3, hidden: true } },
+      { id: "fib", kind: "fibonacci", from: a, to: b },
+    ];
+    const state: ChartAnalysis = { ...emptyAnalysis, type: "area", priceMode: "percent", magnet: true, drawings };
+    expect(parseChartAnalysis(JSON.stringify(state))).toEqual(state);
+  });
+
+  it("places zero retracement at the swing end and 100 percent at its origin", () => {
+    const up = fibonacciLevels(100, 200);
+    const down = fibonacciLevels(200, 100);
+    expect(up[0].price).toBe(200);
+    expect(up.at(-1)?.price).toBe(100);
+    expect(down.find(item => item.ratio === .618)?.price).toBeCloseTo(161.8);
+  });
+
+  it("clips a ray to the forward edge and handles equal anchor coordinates", () => {
+    expect(rayEndpoint({ x: 10, y: 10 }, { x: 40, y: 40 }, 100, 70)).toEqual({ x: 70, y: 70 });
+    expect(rayEndpoint({ x: 80, y: 30 }, { x: 60, y: 30 }, 100, 100)).toEqual({ x: 0, y: 30 });
+    expect(rayEndpoint({ x: 50, y: 50 }, { x: 50, y: 50 }, 100, 100)).toEqual({ x: 50, y: 50 });
+  });
+
+  it("reports a signed move and suppresses percentage changes from a non-positive start", () => {
+    expect(measureMove(100, 94)).toEqual({ change: -6, percent: -6 });
+    expect(measureMove(0, 2)).toEqual({ change: 2, percent: undefined });
   });
 });

@@ -164,3 +164,40 @@
   }
   .native-chart-readout { padding-inline: 6px; }
 }
+
+.native-picker-panel button { justify-content: start; }
+.native-display-panel label { display: grid; gap: 3px; }
+.native-display-panel select {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  padding: 0 6px;
+}
+.native-display-panel p { grid-column: 1 / -1; font-size: .75rem; color: var(--fg-muted); }
+.native-extra-readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.native-replay, .native-measure-readout, .native-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: .8rem;
+}
+.native-measure-readout bdi { font-weight: 700; font-variant-numeric: tabular-nums; }
+.native-chart-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.native-form-actions { grid-column: 1 / -1; }
+.native-hidden-drawing { font-size: .73rem; color: var(--fg-muted); }
+
+@media (max-width: 639px) {
+  .chart-shell:not(:fullscreen) .chart-panel[data-native]:not(:modal) { height: max(515px, 72svh); }
+  .chart-shell:not(:fullscreen) .chart-panel[data-native]:has(.native-chart[data-panes]):not(:modal) { height: max(640px, 83svh); }
+  .native-extra-readout { padding-inline: 6px; }
+}

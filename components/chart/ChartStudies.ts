@@ -84,14 +84,14 @@ export class ChartStudies {
     for (const [key, period] of [["average20", 20], ["average50", 50], ["average200", 200], ["ema", a.emaPeriod]] as const) {
       const line = this.averages[key];
       line.applyOptions({ visible: a[key] });
-      if (a[key]) line.setData(key === "ema" ? exponentialAverage(bars, period) : simpleAverage(bars, period));
+      line.setData(a[key] ? key === "ema" ? exponentialAverage(bars, period) : simpleAverage(bars, period) : []);
     }
 
     const bandData = a.bollinger ? bands(bars) : [];
     for (const [i, key] of (["upper", "center", "lower"] as const).entries()) {
       const line = this.bandLines[i];
       line.applyOptions({ visible: a.bollinger });
-      if (a.bollinger) line.setData(bandData.map(item => ({ time: item.time, value: item[key] })));
+      line.setData(bandData.map(item => ({ time: item.time, value: item[key] })));
     }
 
     this.configurePanes(a.rsi, a.macd);
