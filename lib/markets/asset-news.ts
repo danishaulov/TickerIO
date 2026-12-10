@@ -110,7 +110,9 @@ export function mentionsAsset(item: NewsItem, asset: ResolvedSymbol, providerNam
   }
 
   if (parts && marketMove.test(parts[1]) && !namesAsset(parts[1])) {
-    return marketMove.test(parts[2]) && namesAsset(parts[2]);
+    // A second price move must name the asset in its own clause. An upstream
+    // catalyst and a later move by a different asset can share the same title.
+    return parts[2].split(/[,;]\s+|\s+and\s+/iu).some(clause => marketMove.test(clause) && namesAsset(clause));
   }
   return namesAsset(title);
 }

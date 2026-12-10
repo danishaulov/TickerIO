@@ -38,6 +38,7 @@ describe("ticker news", () => {
     ["AMZN", "Amazon rainforest has its warmest year"],
     ["ETH", "Bitcoin slips after spot ETF outflows"],
     ["GOOGL", "Crypto stocks rally as Google report eases quantum computing fears"],
+    ["GOOGL", "Crypto stocks rally as Google report eases quantum computing fears, bitcoin reclaims $50,000"],
     ["GOOGL", "הביטקוין חזר מעל 50 אלף דולר אחרי מחקר קוונטי של גוגל"],
     ["EURUSD", "US dollar rises against the Japanese yen"],
   ])("rejects a story unrelated to %s", (symbol, headline) => {
