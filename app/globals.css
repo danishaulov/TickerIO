@@ -446,3 +446,10 @@ body {
   .chart-toolbar button { min-height: 44px; }
   .chart-note { font-size: .74rem; }
 }
+
+.site-brand img { border-radius: 11px; }
+.site-brand span { letter-spacing: -.045em; }
+@media (prefers-reduced-motion:no-preference) {
+  .site-brand img { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  .site-brand:is(:hover,:focus-visible) img { transform: perspective(160px) rotateY(-13deg) rotate(-4deg); }
+}
