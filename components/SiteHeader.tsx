@@ -32,8 +32,8 @@ export function SiteHeader({ showSearch = true, showTape = true }: { showSearch?
     <header ref={headerRef} className="site-masthead sticky top-0 z-40 border-b bg-[var(--header-bg)] backdrop-blur-xl">
       <a className="site-skip" href="#main-content">דילוג לתוכן</a>
       <div className="mx-auto flex min-h-14 max-w-[1400px] items-center gap-3 px-4 sm:min-h-16 sm:border-b sm:border-[var(--border)] sm:px-6">
-        <Link href="/" aria-label="MyTicker, דף הבית" className="site-brand flex min-h-11 shrink-0 items-center gap-2">
-          <Image src="/myticker-fold.webp" alt="" width={40} height={40} unoptimized />
+        <Link href="/" aria-label="MyTicker, דף הבית" className="flex min-h-11 shrink-0 items-center gap-2">
+          <Image src="/myticker-monogram.webp" alt="" width={43} height={43} unoptimized />
           <span dir="ltr" className="font-display text-[1.3rem] font-extrabold tracking-tight">MyTicker</span>
         </Link>
         {showSearch && <div className="mx-auto hidden min-w-0 flex-1 md:block xl:max-w-[380px]"><TickerSearch key={pathname} size="sm" /></div>}

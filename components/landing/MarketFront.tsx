@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowLeft, Bell, CalendarDays, Bitcoin, ChartColumnIncreasing, Gem, Layers3, ChartNoAxesCombined, ChevronDown, FileText, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
+import { ArrowDownLeft, ArrowLeft, Bell, CalendarDays, CandlestickChart, ChartNoAxesCombined, ChevronDown, FileText, Globe2, ListFilter, Newspaper, Scale } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { TickerSearch } from "@/components/TickerSearch";
@@ -20,7 +19,6 @@ const markets = [
   { code:"AAPL", symbol:"AAPL", name:"אפל", unit:"דולר למניה", kind:"מניה" },
   { code:"GOOGL", symbol:"GOOGL", name:"אלפאבית (גוגל)", unit:"דולר למניה", kind:"מניה" },
 ] as const;
-const assetIcons = { "מדד מניות": ChartColumnIncreasing, "חוזה עתידי": Gem, "קריפטו": Bitcoin, "מניה": Layers3 };
 const batchSymbols = markets.map(({ symbol }) => normalizeSymbol(symbol));
 const ranges = [{ key:"1mo", label:"חודש" }, { key:"3mo", label:"3 חודשים" }, { key:"1y", label:"שנה" }] as const;
 const dateFormat = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", timeZone:"Asia/Jerusalem" });
@@ -98,7 +96,6 @@ export function MarketFront() {
   const [selected, setSelected] = useState(0);
   const [period, setPeriod] = useState<typeof ranges[number]["key"]>("1mo");
   const active = markets[selected];
-  const AssetIcon = assetIcons[active.kind];
   const reduced = useReducedMotion();
   const quotes = useBatchQuotes("front-markets", batchSymbols);
   const candles = useCandles(active.symbol, period, "1d");
@@ -114,11 +111,8 @@ export function MarketFront() {
     <>
       <div className="front-hero">
         <div className="front-intro">
-          <div className="front-cover-art" aria-hidden="true">
-            <Image src="/market-fold.webp" alt="" fill unoptimized />
-          </div>
-          <h1>תמונת <em>השוק<span>.</span></em></h1>
-          <p>המחירים, הגרפים והכתבות שמסבירים מה קורה בשווקים. בעברית.</p>
+          <h1>תמונת השוק<span>.</span></h1>
+          <p>מדדים, מניות, קריפטו וסחורות. כלים וחדשות בעברית למי שרוצה להבין מה זז בשוק.</p>
           <TickerSearch size="lg" showShortcuts={false} />
           <div className="front-intro-links">
             <a href="#news"><Newspaper size={18} /> מאמרים <ChevronDown size={15} /></a>
@@ -128,13 +122,13 @@ export function MarketFront() {
 
         <section className="front-chart" aria-label={`גרף ${active.name}`}>
           <div className="front-chart-head">
-            <div className="front-instrument"><span className="front-chart-icon" key={active.code}><AssetIcon size={22} /></span><div>
+            <div className="front-instrument"><span className="front-chart-icon"><CandlestickChart size={22} /></span><div>
               <h2><bdi>{active.name}</bdi></h2><span><bdi>{active.code}</bdi> <i /> {active.kind}</span>
             </div></div>
             <Link href={detail + "#chart"} className="front-chart-link">גרף מלא <ArrowLeft size={15} /></Link>
           </div>
-          <div className="front-value" key={active.code + period}>
-            <strong dir="ltr">{last ? number.format(last.c) : "—"}</strong>
+          <div className="front-value">
+            <strong dir="ltr" key={active.code}>{last ? number.format(last.c) : "—"}</strong>
             <span>{active.unit}</span>
             {percent !== undefined && <span className={percent < 0 ? "front-return negative" : "front-return"}><bdi>{formatPercent(percent)}</bdi> בתקופה</span>}
           </div>
@@ -160,12 +154,10 @@ export function MarketFront() {
           <LayoutGroup id="front-selection">
             {markets.map((asset, index) => {
               const value = quotes.data?.quotes.find(quote => quote.symbol === batchSymbols[index]);
-              const Icon = assetIcons[asset.kind];
               return <button type="button" key={asset.code} aria-pressed={index === selected} onClick={() => setSelected(index)}>
                 {selected === index && <motion.span aria-hidden="true" className="front-active-indicator"
                   layoutId={reduced ? undefined : "selection"} transition={{type:"spring", stiffness:390,damping:35}} />}
-                <span className="front-asset-symbol"><Icon size={15} aria-hidden="true" /><small dir="ltr">{asset.code}</small></span>
-                <span className="front-asset-name"><bdi>{asset.name}</bdi></span>
+                <span className="front-asset-name"><bdi>{asset.name}</bdi><small dir="ltr">{asset.code}</small></span>
                 <strong dir="ltr">{value ? number.format(value.price) : "—"}</strong>
                 <span className="front-day-change" data-direction={value?.changePct ? value.changePct > 0 ? "up" : "down" : "flat"} dir="ltr">
                   {value ? formatPercent(value.changePct) : "—"}
