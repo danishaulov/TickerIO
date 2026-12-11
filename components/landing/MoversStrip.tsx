@@ -2,20 +2,18 @@
 
 import Link from "next/link";
 import { ArrowLeft, TrendingDown, TrendingUp } from "lucide-react";
-import { useBatchQuotes } from "@/lib/hooks";
-import { MOVERS_UNIVERSE } from "@/lib/markets/leaders";
+import type { MiniQuote } from "@/lib/types";
 import { formatPercent } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-export function MoversStrip() {
-  const query = useBatchQuotes("movers", MOVERS_UNIVERSE);
-  const ranked = [...(query.data?.quotes ?? [])].sort((a, b) => b.changePct - a.changePct);
+export function MoversStrip({ quotes, loading }: { quotes: MiniQuote[]; loading: boolean }) {
+  const ranked = [...quotes].sort((a, b) => b.changePct - a.changePct);
   const gainers = ranked.filter(quote => quote.changePct > 0).slice(0, 3);
   const losers = ranked.filter(quote => quote.changePct < 0).slice(-3).reverse();
 
   return <section className="front-movers" aria-label="תנועות היום">
-    <div className="front-section-heading"><h2>תנועות היום</h2><span>מול הסגירה הקודמת</span></div>
-    {query.isPending ? <Skeleton className="mt-4 h-36 w-full" /> : gainers.length + losers.length === 0 ?
+    <div className="front-section-heading"><h2>תנועות היום בששת הנכסים</h2><span>מול הסגירה הקודמת</span></div>
+    {loading ? <Skeleton className="mt-4 h-36 w-full" /> : gainers.length + losers.length === 0 ?
       <p className="front-loading" role="status">אין כרגע נתוני תנועה להצגה.</p> :
       <div className="front-mover-columns">
         {[

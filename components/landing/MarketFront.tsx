@@ -13,36 +13,17 @@ import { MoversStrip } from "./MoversStrip";
 
 const markets = [
   { code:"SPX", symbol:"^GSPC", name:"S&P 500", unit:"נקודות", kind:"מדד מניות" },
-  { code:"IXIC", symbol:"^IXIC", name:"נאסד״ק קומפוזיט", unit:"נקודות", kind:"מדד מניות" },
-  { code:"DJI", symbol:"^DJI", name:"דאו ג׳ונס", unit:"נקודות", kind:"מדד מניות" },
-  { code:"TA125", symbol:"^TA125.TA", name:"ת״א־125", unit:"נקודות", kind:"מדד מניות" },
-  { code:"BTC", symbol:"BTC", name:"ביטקוין", unit:"דולר", kind:"קריפטו" },
-  { code:"ETH", symbol:"ETH", name:"איתריום", unit:"דולר", kind:"קריפטו" },
-  { code:"NVDA", symbol:"NVDA", name:"אנבידיה", unit:"דולר למניה", kind:"מניה" },
-  { code:"AAPL", symbol:"AAPL", name:"אפל", unit:"דולר למניה", kind:"מניה" },
-  { code:"MSFT", symbol:"MSFT", name:"מיקרוסופט", unit:"דולר למניה", kind:"מניה" },
   { code:"GC", symbol:"GC=F", name:"זהב", unit:"דולר לאונקיה", kind:"חוזה עתידי" },
-  { code:"WTI", symbol:"CL=F", name:"נפט WTI", unit:"דולר לחבית", kind:"חוזה עתידי" },
-  { code:"EUR/USD", symbol:"EURUSD", name:"אירו–דולר", unit:"דולר לאירו", kind:"מט״ח" },
-  { code:"SI", symbol:"SI=F", name:"כסף", unit:"דולר לאונקיה", kind:"חוזה עתידי" },
+  { code:"BTC", symbol:"BTC", name:"ביטקוין", unit:"דולר", kind:"קריפטו" },
+  { code:"IXIC", symbol:"^IXIC", name:"נאסד״ק קומפוזיט", unit:"נקודות", kind:"מדד מניות" },
+  { code:"AAPL", symbol:"AAPL", name:"אפל", unit:"דולר למניה", kind:"מניה" },
   { code:"GOOGL", symbol:"GOOGL", name:"אלפאבית (גוגל)", unit:"דולר למניה", kind:"מניה" },
-  { code:"TSLA", symbol:"TSLA", name:"טסלה", unit:"דולר למניה", kind:"מניה" },
-  { code:"AMZN", symbol:"AMZN", name:"אמזון", unit:"דולר למניה", kind:"מניה" },
-  { code:"JPM", symbol:"JPM", name:"ג׳יי פי מורגן", unit:"דולר למניה", kind:"מניה" },
-  { code:"JNJ", symbol:"JNJ", name:"ג׳ונסון אנד ג׳ונסון", unit:"דולר למניה", kind:"מניה" },
 ] as const;
-const categories = [
-  { label: "הכול", kind: null }, { label: "מדדים", kind: "מדד מניות" },
-  { label: "מניות", kind: "מניה" }, { label: "קריפטו", kind: "קריפטו" },
-  { label: "סחורות", kind: "חוזה עתידי" }, { label: "מט״ח", kind: "מט״ח" },
-] as const;
-type MarketKind = typeof categories[number]["kind"];
 const batchSymbols = markets.map(({ symbol }) => normalizeSymbol(symbol));
 const ranges = [{ key:"1mo", label:"חודש" }, { key:"3mo", label:"3 חודשים" }, { key:"1y", label:"שנה" }] as const;
 const dateFormat = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", timeZone:"Asia/Jerusalem" });
 const newsTime = new Intl.DateTimeFormat("he-IL", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Jerusalem" });
 const number = new Intl.NumberFormat("en-US", {minimumFractionDigits:2,maximumFractionDigits:2});
-const fx = new Intl.NumberFormat("en-US", {minimumFractionDigits:4,maximumFractionDigits:4});
 const tools = [
   { href:"/markets", label:"כל השווקים", icon:Globe2 },
   { href:"/watchlist", label:"רשימת מעקב", icon:ListFilter },
@@ -114,12 +95,7 @@ function PricePlot({ candles, name, precision }: { candles: Candle[]; name: stri
 export function MarketFront() {
   const [selected, setSelected] = useState(0);
   const [period, setPeriod] = useState<typeof ranges[number]["key"]>("1mo");
-  const [category, setCategory] = useState<MarketKind>(null);
   const active = markets[selected];
-  function chooseCategory(kind: MarketKind) {
-    setCategory(kind);
-    if (kind && active.kind !== kind) setSelected(markets.findIndex(asset => asset.kind === kind));
-  }
   const reduced = useReducedMotion();
   const quotes = useBatchQuotes("front-markets", batchSymbols);
   const candles = useCandles(active.symbol, period, "1d");
@@ -128,7 +104,6 @@ export function MarketFront() {
   const first = closing[0], last = closing.at(-1);
   const hasChart = !!first && !!last && last.t > first.t;
   const percent = hasChart && first.c > 0 ? (last.c / first.c - 1) * 100 : undefined;
-  const precision = active.code === "EUR/USD" ? fx : number;
   const stories = (news.data?.items ?? []).filter(item => item.kind !== "event");
   const detail = "/" + encodeURIComponent(active.symbol);
 
@@ -153,11 +128,11 @@ export function MarketFront() {
             <Link href={detail + "#chart"} className="front-chart-link">גרף מלא <ArrowLeft size={15} /></Link>
           </div>
           <div className="front-value">
-            <strong dir="ltr" key={active.code}>{last ? precision.format(last.c) : "—"}</strong>
+            <strong dir="ltr" key={active.code}>{last ? number.format(last.c) : "—"}</strong>
             <span>{active.unit}</span>
             {percent !== undefined && <span className={percent < 0 ? "front-return negative" : "front-return"}><bdi>{formatPercent(percent)}</bdi> בתקופה</span>}
           </div>
-          {hasChart ? <PricePlot key={active.code + ":" + period} candles={closing} name={active.name} precision={precision} />
+          {hasChart ? <PricePlot key={active.code + ":" + period} candles={closing} name={active.name} precision={number} />
             : <div className="front-chart-empty" role="status">
               {candles.isPending ? <span className="front-loading">טוענים נתוני מחיר…</span> :
                 <><span>אין כרגע נתוני מחיר לטווח הזה.</span><button type="button" onClick={() => candles.refetch()}>נסה שוב</button></>}
@@ -175,20 +150,15 @@ export function MarketFront() {
 
       <section id="market-assets" className="front-benchmarks" aria-labelledby="front-assets-title">
         <div className="front-strip-heading"><h2 id="front-assets-title">מדדים ונכסים</h2><span>{quotes.data?.stale ? "נתונים שמורים" : "שינוי לעומת הסגירה הקודמת"}</span></div>
-        <div className="front-categories" role="group" aria-label="סוג נכס">
-          {categories.map(({ label, kind }) => <button key={label} type="button" aria-pressed={kind === category}
-            aria-controls="front-assets-grid" onClick={() => chooseCategory(kind)}>{label}</button>)}
-        </div>
         <div className="front-selection" id="front-assets-grid">
           <LayoutGroup id="front-selection">
             {markets.map((asset, index) => {
-              if (category && asset.kind !== category) return null;
               const value = quotes.data?.quotes.find(quote => quote.symbol === batchSymbols[index]);
               return <button type="button" key={asset.code} aria-pressed={index === selected} onClick={() => setSelected(index)}>
                 {selected === index && <motion.span aria-hidden="true" className="front-active-indicator"
                   layoutId={reduced ? undefined : "selection"} transition={{type:"spring", stiffness:390,damping:35}} />}
                 <span className="front-asset-name"><bdi>{asset.name}</bdi><small dir="ltr">{asset.code}</small></span>
-                <strong dir="ltr">{value ? (asset.code === "EUR/USD" ? fx : number).format(value.price) : "—"}</strong>
+                <strong dir="ltr">{value ? number.format(value.price) : "—"}</strong>
                 <span className="front-day-change" data-direction={value?.changePct ? value.changePct > 0 ? "up" : "down" : "flat"} dir="ltr">
                   {value ? formatPercent(value.changePct) : "—"}
                 </span>
@@ -213,7 +183,7 @@ export function MarketFront() {
           </AnimatePresence>
           <Link href={detail + "#news"} className="front-text-link">כל המאמרים וההסברים <ArrowLeft size={16} /></Link>
         </section>
-        <MoversStrip />
+        <MoversStrip quotes={quotes.data?.quotes ?? []} loading={quotes.isPending} />
       </div>
       <nav className="front-utilities" aria-label="כלי מסחר">
         {tools.map(({href, label, icon:Icon}) => <Link key={href} href={href}><Icon size={19} />{label}<ArrowLeft size={15} /></Link>)}

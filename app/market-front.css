@@ -131,11 +131,3 @@
 .front-source { display:block; margin-block-start:5px; font-size:.67rem; color:#b5c2ba; }
 
 .front-strip-heading h2 { font-size:clamp(1.2rem,2vw,1.6rem); letter-spacing:-.035em; }
-.front-categories { display:flex; flex-wrap:wrap; gap:4px; padding-block:0 10px; }
-.front-categories button { min-height:40px; padding:5px 14px; border-radius:999px; font-size:.85rem; font-weight:650; color:var(--fg-muted); cursor:pointer; }
-.front-categories button:hover { background:var(--panel-2); color:var(--fg); }
-.front-categories button[aria-pressed=true] { background:var(--fg); color:var(--bg); }
-@media (max-width:760px) {
-  .front-categories { gap:2px; }
-  .front-categories button { min-height:44px; padding-inline:11px; }
-}
